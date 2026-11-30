@@ -3,7 +3,7 @@
 // and falls back to an interactive in-memory demo tree (mirroring the user's 8 folders)
 // when previewed over HTTP for design verification.
 
-import { normalizeUrl } from './url.js';
+import { getDisplayHost, normalizeUrl } from './url.js';
 import { getThumbnail, saveThumbnail } from './db.js';
 
 export const IS_EXTENSION = typeof chrome !== 'undefined' && Boolean(chrome.bookmarks && chrome.runtime && chrome.runtime.id);
@@ -129,6 +129,21 @@ let mockTree = [
       }
     ]
   }
+];
+
+const minute = 60 * 1000;
+const hour = 60 * minute;
+let mockHistory = [
+  { id: 'h-1', title: 'OKLCH Color Picker & Converter', url: 'https://oklch.com', lastVisitTime: now - 8 * minute, visitCount: 14 },
+  { id: 'h-2', title: 'Chrome Extensions Manifest V3 · chrome.history API', url: 'https://developer.chrome.com/docs/extensions/reference/api/history', lastVisitTime: now - 26 * minute, visitCount: 6 },
+  { id: 'h-3', title: 'CSS Scroll Snap Module Level 1 · MDN', url: 'https://developer.mozilla.org/en-US/docs/Web/CSS/scroll-padding-inline', lastVisitTime: now - 52 * minute, visitCount: 4 },
+  { id: 'h-4', title: 'Linear Changelog · Performance & UI Craft', url: 'https://linear.app/changelog', lastVisitTime: now - 3 * hour, visitCount: 9 },
+  { id: 'h-5', title: 'Tabler Icons · Free & Open Source SVG Icons', url: 'https://tabler.io/icons', lastVisitTime: now - 5 * hour, visitCount: 11 },
+  { id: 'h-6', title: 'Raycast · Spotlight Search Workflow Tips', url: 'https://raycast.com/blog', lastVisitTime: now - 14 * hour, visitCount: 3 },
+  { id: 'h-7', title: 'GitHub · AngelaRhythm/folio-bookmarks', url: 'https://github.com/AngelaRhythm/folio-bookmarks', lastVisitTime: now - 1 * day, visitCount: 22 },
+  { id: 'h-8', title: 'Vercel Design Guidelines · Web Interface Craft', url: 'https://vercel.com/design/guidelines', lastVisitTime: now - 2 * day, visitCount: 5 },
+  { id: 'h-9', title: 'Can I use overflow: clip support tables', url: 'https://caniuse.com/mdn-css_properties_overflow_clip', lastVisitTime: now - 3 * day, visitCount: 2 },
+  { id: 'h-10', title: 'Figma Config · Design Systems Keynote', url: 'https://config.figma.com', lastVisitTime: now - 5 * day, visitCount: 7 }
 ];
 
 function findNodeAndParent(nodes, id, parent = null) {
@@ -424,6 +439,89 @@ export function subscribeBookmarkChanges(callback) {
   }
   mockBookmarkListeners.add(callback);
   return () => mockBookmarkListeners.delete(callback);
+}
+
+function isSearchableHistoryUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function normalizeHistoryItem(item) {
+  const host = getDisplayHost(item.url);
+  return {
+    kind: 'history',
+    id: String(item.id || item.url),
+    url: item.url,
+    key: normalizeUrl(item.url),
+    title: (item.title || '').trim() || host || item.url,
+    host,
+    lastVisitTime: item.lastVisitTime || 0,
+    visitCount: item.visitCount || 0
+  };
+}
+
+export async function searchHistory(query = '', options = {}) {
+  const trimmed = (query || '').trim();
+  const limit = Math.max(1, Number(options.limit) || 12);
+  const tokens = trimmed ? trimmed.toLowerCase().split(/\s+/).filter(Boolean) : [];
+
+  if (IS_EXTENSION) {
+    if (!chrome.history?.search) return [];
+    try {
+      const startTime = options.startTime ?? (trimmed ? 0 : Date.now() - 30 * day);
+      const rawItems = await chrome.history.search({
+        text: trimmed,
+        startTime,
+        maxResults: Math.max(40, limit * 4)
+      });
+      const seenKeys = new Set();
+      const results = [];
+      for (const raw of rawItems) {
+        if (!isSearchableHistoryUrl(raw.url)) continue;
+        const item = normalizeHistoryItem(raw);
+        if (seenKeys.has(item.key)) continue;
+        if (tokens.length > 1) {
+          const hay = `${item.title} ${item.url}`.toLowerCase();
+          if (!tokens.every((t) => hay.includes(t))) continue;
+        }
+        seenKeys.add(item.key);
+        results.push(item);
+      }
+      results.sort((a, b) => (b.lastVisitTime || 0) - (a.lastVisitTime || 0));
+      return results.slice(0, limit);
+    } catch {
+      return [];
+    }
+  }
+
+  // HTTP preview fallback: filter in-memory mock history
+  const filtered = mockHistory
+    .filter((raw) => {
+      if (!isSearchableHistoryUrl(raw.url)) return false;
+      if (tokens.length === 0) return true;
+      const hay = `${raw.title} ${raw.url}`.toLowerCase();
+      return tokens.every((t) => hay.includes(t));
+    })
+    .map(normalizeHistoryItem)
+    .sort((a, b) => (b.lastVisitTime || 0) - (a.lastVisitTime || 0));
+  return filtered.slice(0, limit);
+}
+
+export async function deleteHistoryUrl(url) {
+  if (!url || typeof url !== 'string') return false;
+  if (IS_EXTENSION) {
+    if (!chrome.history?.deleteUrl) return false;
+    await chrome.history.deleteUrl({ url });
+    return true;
+  }
+  const targetKey = normalizeUrl(url);
+  mockHistory = mockHistory.filter((item) => item.url !== url && normalizeUrl(item.url) !== targetKey);
+  return true;
 }
 
 export async function loadPreferences() {
