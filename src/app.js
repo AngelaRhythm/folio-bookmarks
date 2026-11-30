@@ -1168,10 +1168,10 @@ function getGridColumnCount() {
   if (window.innerWidth <= 720) return 1;
   const style = getComputedStyle(els.galleryRoot);
   const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
-  const innerWidth = Math.max(220, els.galleryRoot.clientWidth - padX);
-  const minCard = 220;
+  const minCard = 170;
   const colGap = 16;
-  return Math.min(4, Math.max(1, Math.floor((innerWidth + colGap) / (minCard + colGap))));
+  const innerWidth = Math.max(minCard, els.galleryRoot.clientWidth - padX);
+  return Math.min(6, Math.max(1, Math.floor((innerWidth + colGap) / (minCard + colGap))));
 }
 
 function getGroupPreviewLimit() {

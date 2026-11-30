@@ -22,7 +22,7 @@
 4. **`src/app.js` → `renderTidyContent()` & `els.tidyContent` 事件监听**：在 `.settings-card` → `.settings-subcard-list` 中按既有 `.settings-item-row` 结构渲染控件并调用 `savePreferences({ key: value })`。
 
 ### 配方 B：修改卡片网格列数、封面比例或分组默认展示行数
-- **最大列数**：编辑 `styles/folio.css` 中的 `.card-grid`（当前 `calc((100% - 48px) / 4)` 表示最多 4 列，改为 `/ 5` 或调整最小宽度 `220px` 即可）。
+- **最大列数**：编辑 `styles/folio.css` 中的 `.card-grid`（当前 `calc((100% - var(--grid-gap-x) * 5 - 1px) / 6)` 配合 `--grid-min-card: 170px` 表示最多 6 列，需同步更新 `src/app.js` 的 `getGridColumnCount()`）；顶部收藏条在 `.favorites-rail` 中以 `calc((100% - var(--fav-gap) * 6) / 6.5)` 封顶 6.5 张同屏显示。
 - **封面宽高比**：修改 `styles/folio.css` 中 `.card-media` 的 `aspect-ratio`（当前 `16 / 10`）；若需匹配新截屏比例，同步更新 `src/background.js` 顶部的 `TARGET_WIDTH` / `TARGET_HEIGHT`（当前 `640` / `400`）。
 - **「全部书签」每个分组默认显示行数**：在 `src/app.js` 中搜索 `getAllViewGroupLimit()`（当前为 `cols * 2 - 1`，即固定 2 行且末尾留 1 格给「查看全部」卡片）。
 
