@@ -97,7 +97,7 @@ Folio 是一个**零构建、纯原生 ES Modules** 的 Chrome Extension（Manif
 - `thumbMeta` (`Map<key, meta>`)：仅保存轻量元数据，不预加载全部 Blob。
 - `objectUrlCache` (`Map<key, blobUrl>`)：配合 `IntersectionObserver`（`rootMargin: '220px 0px'`）按视口懒解码；清理缓存时统一 `URL.revokeObjectURL()` 防内存泄漏。
 - `expandedGroupsInAll` (`Set<groupId>`)：记录「全部书签」视图中已原地展开的分组。
-- `duplicates`：按 `normalizeUrl(url)` 分组识别的重复收藏集合（按 `dateAdded` 升序保留最早一条，其余标为可一键去重的副本）。
+- `duplicates`：按 `normalizeUrl(url)` 分组识别的重复收藏集合；在「书签体检」中逐条列出所有所在文件夹副本与收藏时间，悬停对应行「移除」实时预览删除态，一键精准移除指定副本。
 
 ---
 
