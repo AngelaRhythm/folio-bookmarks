@@ -1976,14 +1976,14 @@ html.is-scroll-locked {
   gap: 16px;
   overflow-x: auto;
   overflow-y: visible;
-  padding: 2px 2px 4px;
-  margin: -2px -2px 0;
+  padding: 4px 2px 4px;
+  margin: -4px -2px 0;
   scroll-snap-type: x proximity;
 }
 
 .favorites-rail .bookmark-card {
-  flex: 0 0 256px;
-  width: 256px;
+  flex: 0 0 264px;
+  width: 264px;
   scroll-snap-align: start;
 }
 
@@ -2025,11 +2025,11 @@ html.is-scroll-locked {
   gap: 6px;
 }
 
-/* "View All" Last Card in Each Folder Group */
+/* "View All" Last Card in Each Folder Group (matches unified bookmark card height & radius) */
 .view-all-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  height: 100%;
   min-width: 0;
   text-align: left;
 }
@@ -2047,25 +2047,32 @@ html.is-scroll-locked {
   justify-content: center;
   gap: 8px;
   width: 100%;
-  aspect-ratio: 16 / 10;
-  border-radius: var(--radius-md);
+  flex: 1;
+  min-height: 196px;
+  border-radius: 15px;
   background-color: var(--bg-surface-subtle);
   border: 0.5px dashed var(--border-strong);
   color: var(--text-secondary);
   transition: transform var(--t-base) var(--ease-out),
               background-color var(--t-fast) var(--ease-out),
               border-color var(--t-fast) var(--ease-out),
-              color var(--t-fast) var(--ease-out),
-              box-shadow var(--t-base) var(--ease-out);
+              color var(--t-fast) var(--ease-out);
+}
+
+[data-theme="dark"] .view-all-stage {
+  background-color: oklch(0.205 0 0);
 }
 
 .view-all-card:hover .view-all-stage {
   transform: translateY(-2px);
-  background-color: var(--bg-surface);
+  background-color: var(--bg-hover);
   border-style: solid;
   border-color: var(--border-strong);
   color: var(--text-primary);
-  box-shadow: var(--shadow-card-hover);
+}
+
+[data-theme="dark"] .view-all-card:hover .view-all-stage {
+  background-color: oklch(0.22 0 0);
 }
 
 .view-all-icon {
@@ -2274,20 +2281,40 @@ html.is-scroll-locked {
 .card-grid {
   position: relative;
   --grid-gap-x: 16px;
-  --grid-gap-y: 22px;
+  --grid-gap-y: 16px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(max(220px, calc((100% - var(--grid-gap-x) * 3) / 4)), 1fr));
   gap: var(--grid-gap-y) var(--grid-gap-x);
 }
 
-/* --- Bookmark Card --- */
+/* --- Unified Bookmark Card (Cover + Title Framed as One Surface) --- */
 .bookmark-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
+  padding: 6px 6px 11px;
+  border-radius: 15px;
+  background-color: var(--bg-surface-subtle);
+  border: 0.5px solid var(--border-hairline);
   min-width: 0;
   opacity: 1;
+  transition: transform var(--t-base) var(--ease-out),
+              border-color var(--t-fast) var(--ease-out),
+              background-color var(--t-fast) var(--ease-out);
+}
+
+[data-theme="dark"] .bookmark-card {
+  background-color: oklch(0.205 0 0);
+}
+
+.bookmark-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+
+[data-theme="dark"] .bookmark-card:hover {
+  background-color: oklch(0.22 0 0);
 }
 
 .gallery-root.is-entering .bookmark-card {
@@ -2330,10 +2357,14 @@ html.is-scroll-locked {
 }
 
 /* Suppress distracting sibling hover states while actively dragging a card */
-html.is-dragging-card .bookmark-card:hover .card-stage {
+html.is-dragging-card .bookmark-card:hover {
   transform: none;
-  box-shadow: var(--shadow-card);
   border-color: var(--border-hairline);
+}
+
+[data-theme="dark"] html.is-dragging-card .bookmark-card:hover,
+html.is-dragging-card[data-theme="dark"] .bookmark-card:hover {
+  background-color: oklch(0.205 0 0);
 }
 
 html.is-dragging-card .bookmark-card:hover .card-thumb.is-loaded {
@@ -2516,20 +2547,16 @@ html.is-dragging-card * {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 10;
-  border-radius: var(--radius-md);
+  border-radius: 9px;
   overflow: hidden;
   background-color: var(--bg-surface);
   border: 0.5px solid var(--border-hairline);
-  box-shadow: var(--shadow-card);
-  transition: transform var(--t-base) var(--ease-out),
-              box-shadow var(--t-base) var(--ease-out),
-              border-color var(--t-fast) var(--ease-out);
+  transition: border-color var(--t-fast) var(--ease-out);
 }
 
-.bookmark-card:hover .card-stage {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-card-hover);
-  border-color: var(--border-strong);
+[data-theme="dark"] .card-stage {
+  background-color: oklch(0.155 0 0);
+  border-color: oklch(0.255 0 0);
 }
 
 /* First-Screen Thumbnail Image */
@@ -2608,14 +2635,24 @@ html.is-dragging-card * {
   gap: 10px;
   padding: 20px;
   background:
-    radial-gradient(circle at 22% 18%, oklch(0.72 0.085 var(--card-hue, 260) / 0.11), transparent 58%),
-    linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-surface-subtle) 100%);
+    radial-gradient(circle at 22% 18%, oklch(0.72 0.085 var(--card-hue, 260) / 0.1), transparent 58%),
+    linear-gradient(180deg, var(--bg-surface) 0%, oklch(0.985 0 0) 100%);
   transition: opacity var(--t-base) var(--ease-out);
+}
+
+[data-theme="dark"] .card-placeholder {
+  background:
+    radial-gradient(circle at 22% 18%, oklch(0.68 0.09 var(--card-hue, 260) / 0.09), transparent 58%),
+    linear-gradient(180deg, oklch(0.165 0 0) 0%, oklch(0.15 0 0) 100%);
 }
 
 .card-stage.has-thumb .card-placeholder {
   opacity: 0;
   pointer-events: none;
+}
+
+.card-stage:has(.card-new-tag) .placeholder-chrome {
+  opacity: 0;
 }
 
 .placeholder-chrome {
@@ -2770,12 +2807,12 @@ html.is-dragging-card * {
   border-color: var(--accent-soft);
 }
 
-/* Clean Typographic Card Footer (No badges/pills) */
+/* Clean Typographic Card Footer Inside Unified Card Shell */
 .card-meta {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 0 2px;
+  padding: 0 6px;
   min-width: 0;
 }
 
@@ -2891,16 +2928,34 @@ html.is-dragging-card * {
   color: var(--text-secondary);
 }
 
+/* Capsule "New" Pill Overlay at Top-Left of Cover Stage */
 .card-new-tag {
-  flex-shrink: 0;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background-color: var(--accent-soft);
-  color: var(--accent);
-  font-size: 0.75rem;
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background-color: oklch(0.97 0.025 266 / 0.88);
+  border: 0.5px solid oklch(0.55 0.175 266 / 0.28);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: oklch(0.47 0.18 266);
+  font-size: 0.6875rem;
   font-weight: 600;
-  line-height: 1.45;
-  letter-spacing: 0.01em;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+[data-theme="dark"] .card-new-tag {
+  background-color: oklch(0.28 0.095 266 / 0.78);
+  border-color: oklch(0.66 0.16 266 / 0.36);
+  color: oklch(0.84 0.115 266);
 }
 
 .bookmark-card:hover .card-title {
