@@ -48,6 +48,7 @@ function isNewBookmark(bm) {
 const state = {
   prefs: {
     sidebarCollapsed: false,
+    layoutMode: 'tabs',
     ttlDays: 30,
     autoCapture: true,
     remoteCoverEnabled: false,
@@ -88,17 +89,28 @@ const state = {
 // --- DOM References ---
 const els = {
   app: document.getElementById('app'),
+  workspace: document.getElementById('workspace'),
   sidebar: document.getElementById('sidebar'),
   sidebarPinned: document.getElementById('sidebar-pinned'),
   sidebarScroll: document.getElementById('sidebar-scroll'),
   sidebarBackdrop: document.getElementById('sidebar-backdrop'),
   sidebarNav: document.getElementById('sidebar-nav'),
   brandHome: document.getElementById('brand-home'),
+  topbarBrandHome: document.getElementById('topbar-brand-home'),
+  topbarBrandMark: document.getElementById('topbar-brand-mark'),
   btnCollapseSidebar: document.getElementById('btn-collapse-sidebar'),
   btnMobileMenu: document.getElementById('btn-mobile-menu'),
+  btnToggleLayout: document.getElementById('btn-toggle-layout'),
+  iconTopbarLayout: document.getElementById('icon-topbar-layout'),
   btnOpenTidy: document.getElementById('btn-open-tidy'),
   btnTopbarSearch: document.getElementById('btn-topbar-search'),
   topbar: document.getElementById('topbar'),
+  hfolderStickyHost: document.getElementById('hfolder-sticky-host'),
+  hfolderCompactTrack: document.getElementById('hfolder-compact-track'),
+  tabsFavoritesHost: document.getElementById('tabs-favorites-host'),
+  hfolderDeckWrap: document.getElementById('hfolder-deck-wrap'),
+  hfolderDeck: document.getElementById('hfolder-deck'),
+  hfolderSentinel: document.getElementById('hfolder-sentinel'),
   batchBanner: document.getElementById('batch-banner'),
   batchBannerIndicator: document.getElementById('batch-banner-indicator'),
   batchBannerText: document.getElementById('batch-banner-text'),
@@ -401,12 +413,41 @@ function applyTheme() {
   updateCustomCursorTheme();
 }
 
+function isTabsLayout() {
+  return state.prefs.layoutMode === 'tabs';
+}
+
 function applyLayoutPreferences() {
   const collapsed = Boolean(state.prefs.sidebarCollapsed);
+  const tabsMode = isTabsLayout();
+
+  els.app.dataset.layout = tabsMode ? 'tabs' : 'sidebar';
   els.sidebar.classList.toggle('is-collapsed', collapsed);
   els.btnCollapseSidebar.setAttribute('aria-label', collapsed ? '展开侧边栏' : '收起侧边栏');
+
+  if (els.btnToggleLayout) {
+    els.btnToggleLayout.setAttribute('aria-label', tabsMode ? '切换为侧边栏布局' : '切换为横向标签布局');
+  }
+  if (els.iconTopbarLayout) {
+    els.iconTopbarLayout.innerHTML = tabsMode ? ICONS.layoutSidebar : ICONS.layoutTabs;
+  }
+
+  if (els.hfolderStickyHost) {
+    els.hfolderStickyHost.hidden = !tabsMode;
+    if (!tabsMode) els.hfolderStickyHost.classList.remove('is-pinned');
+  }
+  if (els.hfolderDeckWrap) {
+    els.hfolderDeckWrap.hidden = !tabsMode;
+    if (!tabsMode) els.hfolderDeckWrap.classList.remove('is-tucked');
+  }
+  if (els.tabsFavoritesHost && !tabsMode) {
+    els.tabsFavoritesHost.hidden = true;
+    els.tabsFavoritesHost.innerHTML = '';
+  }
+
   try {
     localStorage.setItem('folio_sidebar_collapsed', collapsed ? '1' : '0');
+    localStorage.setItem('folio_layout_mode', tabsMode ? 'tabs' : 'sidebar');
   } catch {
     // Ignore storage restrictions
   }
@@ -476,8 +517,8 @@ function buildMiniPeekCardHtml(idx, thumbKey) {
   `;
 }
 
-async function hydrateSidebarFolderThumbs() {
-  const slots = els.sidebarNav?.querySelectorAll('.folder-mini-card[data-folder-thumb-key]');
+async function hydrateFolderThumbsIn(container) {
+  const slots = container?.querySelectorAll('.folder-mini-card[data-folder-thumb-key]');
   if (!slots || slots.length === 0) return;
   for (const card of slots) {
     const key = card.dataset.folderThumbKey;
@@ -492,22 +533,264 @@ async function hydrateSidebarFolderThumbs() {
   }
 }
 
+function hydrateSidebarFolderThumbs() {
+  return hydrateFolderThumbsIn(els.sidebarNav);
+}
+
+function updateCompactTabIndicator() {
+  const track = els.hfolderCompactTrack;
+  if (!track || !isTabsLayout()) return;
+  const activeTab = track.querySelector('.hfolder-tab.is-active');
+  const indicator = track.querySelector('.hfolder-tab-indicator');
+  if (!indicator) return;
+  if (!activeTab) {
+    indicator.style.opacity = '0';
+    return;
+  }
+  requestAnimationFrame(() => {
+    const left = activeTab.offsetLeft + 10;
+    const width = Math.max(16, activeTab.offsetWidth - 20);
+    indicator.style.width = `${width}px`;
+    indicator.style.transform = `translateX(${left}px)`;
+    indicator.style.opacity = '1';
+  });
+}
+
+function syncHorizontalTabsActiveState(scrollIntoView = false) {
+  if (!isTabsLayout()) return;
+  const syncList = (container, itemSel, iconSel) => {
+    if (!container) return;
+    const items = container.querySelectorAll(itemSel);
+    for (const item of items) {
+      const fid = item.dataset.folderId;
+      const isActive = state.selectedFolderId === fid;
+      item.classList.toggle('is-active', isActive);
+      item.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      if (fid !== 'all' && fid !== 'loose') {
+        const folder = state.folderMap.get(fid);
+        const iconEl = item.querySelector(iconSel);
+        if (folder && iconEl) {
+          iconEl.innerHTML = getSidebarFolderIcon(folder.title, isActive);
+        }
+      }
+      if (isActive && scrollIntoView) {
+        item.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+      }
+    }
+  };
+
+  syncList(els.hfolderDeck, '.hfolder-card[data-folder-id]', '.hfolder-card-icon');
+  syncList(els.hfolderCompactTrack, '.hfolder-tab[data-folder-id]', '.hfolder-tab-icon');
+  updateCompactTabIndicator();
+}
+
+function renderHorizontalFolderTabs() {
+  if (!isTabsLayout() || !els.hfolderDeck || !els.hfolderCompactTrack) return;
+
+  const prevDeckScroll = els.hfolderDeck.scrollLeft;
+  const prevTrackScroll = els.hfolderCompactTrack.scrollLeft;
+
+  const entries = [
+    {
+      id: 'all',
+      title: '全部书签',
+      count: state.allBookmarks.length,
+      iconHtml: ICONS.glassAllGrid,
+      dropFolderId: null,
+      peekKeys: null
+    }
+  ];
+
+  for (const folder of state.topFolders) {
+    const isActive = state.selectedFolderId === folder.id;
+    entries.push({
+      id: folder.id,
+      title: folder.title,
+      count: folder.totalCount,
+      iconHtml: getSidebarFolderIcon(folder.title, isActive),
+      dropFolderId: folder.id,
+      peekKeys: pickFolderPeekKeys(folder)
+    });
+  }
+
+  if (state.looseBookmarks.length > 0) {
+    entries.push({
+      id: 'loose',
+      title: '未归类',
+      count: state.looseBookmarks.length,
+      iconHtml: ICONS.glassInbox,
+      dropFolderId: state.rootBarId,
+      peekKeys: null
+    });
+  }
+
+  // 1) Expanded Horizontal Folder Cards Deck
+  const deckFrag = document.createDocumentFragment();
+  for (const entry of entries) {
+    const isActive = state.selectedFolderId === entry.id;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.role = 'tab';
+    btn.className = `hfolder-card${isActive ? ' is-active' : ''}`;
+    btn.dataset.folderId = entry.id;
+    btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    if (entry.dropFolderId) btn.dataset.dropFolderId = entry.dropFolderId;
+
+    const peekSlotHtml = entry.peekKeys
+      ? `
+        <div class="hfolder-peek-slot" aria-hidden="true">
+          <div class="folder-peek-inner">
+            <div class="folder-peek-stage" data-peek-count="${entry.peekKeys.length}">
+              ${entry.peekKeys.map((key, idx) => buildMiniPeekCardHtml(idx, key)).join('')}
+            </div>
+          </div>
+        </div>
+      `
+      : '';
+
+    btn.innerHTML = `
+      ${peekSlotHtml}
+      <div class="hfolder-card-face">
+        <span class="hfolder-card-icon" aria-hidden="true">${entry.iconHtml}</span>
+        <span class="hfolder-card-meta">
+          <span class="hfolder-card-title">${escapeHtml(entry.title)}</span>
+          <span class="hfolder-card-count">${entry.count} 项</span>
+        </span>
+      </div>
+    `;
+    deckFrag.appendChild(btn);
+  }
+  els.hfolderDeck.innerHTML = '';
+  els.hfolderDeck.appendChild(deckFrag);
+  if (prevDeckScroll > 0) els.hfolderDeck.scrollLeft = prevDeckScroll;
+
+  // 2) Compact Sticky Standard Tabs Track
+  const trackFrag = document.createDocumentFragment();
+  for (const entry of entries) {
+    const isActive = state.selectedFolderId === entry.id;
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.role = 'tab';
+    tab.className = `hfolder-tab${isActive ? ' is-active' : ''}`;
+    tab.dataset.folderId = entry.id;
+    tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    if (entry.dropFolderId) tab.dataset.dropFolderId = entry.dropFolderId;
+    tab.innerHTML = `
+      <span class="hfolder-tab-icon" aria-hidden="true">${entry.iconHtml}</span>
+      <span class="hfolder-tab-label">${escapeHtml(entry.title)}</span>
+      <span class="hfolder-tab-count">${entry.count}</span>
+    `;
+    trackFrag.appendChild(tab);
+  }
+  const indicator = document.createElement('span');
+  indicator.className = 'hfolder-tab-indicator';
+  indicator.setAttribute('aria-hidden', 'true');
+  trackFrag.appendChild(indicator);
+
+  els.hfolderCompactTrack.innerHTML = '';
+  els.hfolderCompactTrack.appendChild(trackFrag);
+  if (prevTrackScroll > 0) els.hfolderCompactTrack.scrollLeft = prevTrackScroll;
+
+  updateCompactTabIndicator();
+  hydrateFolderThumbsIn(els.hfolderDeck);
+  bindHorizontalScrollFade(els.hfolderDeck);
+  bindHorizontalScrollFade(els.hfolderCompactTrack);
+}
+
+function renderTopFavoritesForTabsLayout() {
+  if (!els.tabsFavoritesHost) return;
+  if (!isTabsLayout()) {
+    els.tabsFavoritesHost.hidden = true;
+    els.tabsFavoritesHost.innerHTML = '';
+    return;
+  }
+  const favSection = buildFavoritesSectionElement();
+  els.tabsFavoritesHost.innerHTML = '';
+  if (favSection) {
+    els.tabsFavoritesHost.appendChild(favSection);
+    els.tabsFavoritesHost.hidden = false;
+  } else {
+    els.tabsFavoritesHost.hidden = true;
+  }
+}
+
+function updateHorizontalScrollFade(el) {
+  if (!el || !el.isConnected) return;
+  const maxScroll = el.scrollWidth - el.clientWidth;
+  const hasOverflow = maxScroll > 4;
+  const canLeft = hasOverflow && el.scrollLeft > 4;
+  const canRight = hasOverflow && el.scrollLeft < maxScroll - 4;
+  el.classList.toggle('has-fade-left', canLeft);
+  el.classList.toggle('has-fade-right', canRight);
+}
+
+function bindHorizontalScrollFade(el) {
+  if (!el) return;
+  if (!el.dataset.hfadeBound) {
+    el.dataset.hfadeBound = '1';
+    el.addEventListener('scroll', () => updateHorizontalScrollFade(el), { passive: true });
+  }
+  requestAnimationFrame(() => updateHorizontalScrollFade(el));
+}
+
+function syncAllHorizontalScrollFades() {
+  document.querySelectorAll('.favorites-rail, .hfolder-deck, .hfolder-compact-track').forEach((el) => {
+    bindHorizontalScrollFade(el);
+  });
+}
+
+let hfolderObserver = null;
+function initHorizontalTabsScrollCollapse() {
+  if (!els.hfolderSentinel || !els.hfolderStickyHost || !els.hfolderDeckWrap) return;
+  if (hfolderObserver) hfolderObserver.disconnect();
+
+  const updatePinned = (isSentinelVisible, sentinelTop) => {
+    if (!isTabsLayout()) {
+      els.hfolderStickyHost.classList.remove('is-pinned');
+      els.hfolderDeckWrap.classList.remove('is-tucked');
+      return;
+    }
+    const shouldPin = !isSentinelVisible && sentinelTop < 68;
+    const wasPinned = els.hfolderStickyHost.classList.contains('is-pinned');
+    els.hfolderStickyHost.classList.toggle('is-pinned', shouldPin);
+    els.hfolderDeckWrap.classList.toggle('is-tucked', shouldPin);
+    if (shouldPin && !wasPinned) {
+      updateCompactTabIndicator();
+      const activeCompact = els.hfolderCompactTrack?.querySelector('.hfolder-tab.is-active');
+      activeCompact?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+      bindHorizontalScrollFade(els.hfolderCompactTrack);
+    }
+  };
+
+  hfolderObserver = new IntersectionObserver(
+    (entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      updatePinned(entry.isIntersecting, entry.boundingClientRect.top);
+    },
+    { rootMargin: '-64px 0px 0px 0px', threshold: 0 }
+  );
+  hfolderObserver.observe(els.hfolderSentinel);
+}
+
 // Smoothly sync active folder state in place so CSS grid-template-rows & spring fan-out animate!
 function syncSidebarActiveState() {
   const items = els.sidebar?.querySelectorAll('.nav-item[data-folder-id]');
-  if (!items) return;
-  for (const item of items) {
-    const fid = item.dataset.folderId;
-    const isActive = state.selectedFolderId === fid;
-    item.classList.toggle('is-active', isActive);
-    if (fid !== 'all' && fid !== 'loose') {
-      const folder = state.folderMap.get(fid);
-      const iconEl = item.querySelector('.nav-item-icon');
-      if (folder && iconEl) {
-        iconEl.innerHTML = getSidebarFolderIcon(folder.title, isActive);
+  if (items) {
+    for (const item of items) {
+      const fid = item.dataset.folderId;
+      const isActive = state.selectedFolderId === fid;
+      item.classList.toggle('is-active', isActive);
+      if (fid !== 'all' && fid !== 'loose') {
+        const folder = state.folderMap.get(fid);
+        const iconEl = item.querySelector('.nav-item-icon');
+        if (folder && iconEl) {
+          iconEl.innerHTML = getSidebarFolderIcon(folder.title, isActive);
+        }
       }
     }
   }
+  syncHorizontalTabsActiveState(true);
 }
 
 function renderSidebar() {
@@ -660,6 +943,7 @@ function renderSidebar() {
     else els.sidebarNav.scrollTop = prevScrollTop;
   }
   hydrateSidebarFolderThumbs();
+  renderHorizontalFolderTabs();
 }
 
 function isBlurredKey(key) {
@@ -734,7 +1018,7 @@ async function toggleFavoriteKey(key, title = '') {
     btn.innerHTML = added ? ICONS.starFilled : ICONS.star;
   });
 
-  if (state.selectedFolderId === 'all') {
+  if (isTabsLayout() || state.selectedFolderId === 'all') {
     syncFavoritesSection();
   }
 
@@ -748,46 +1032,37 @@ function buildFavoritesSectionElement() {
   const section = document.createElement('section');
   section.id = 'favorites-section';
   section.className = 'favorites-section';
+  section.setAttribute('aria-label', '收藏');
 
-  section.innerHTML = `
-    <div class="gallery-section-header">
-      <div class="section-heading-group">
-        <h2 class="section-heading">收藏</h2>
-        <span class="section-count">${favs.length}</span>
-      </div>
-    </div>
-    <div class="favorites-rail"></div>
-  `;
+  section.innerHTML = `<div class="favorites-rail"></div>`;
 
   const rail = section.querySelector('.favorites-rail');
-  rail.dataset.sortKind = 'favorites';
-  rail.dataset.gridLabel = '收藏';
   favs.forEach((bm, idx) => {
-    rail.appendChild(createCardElement(bm, idx));
+    rail.appendChild(createCardElement(bm, idx, { compactFavorite: true }));
   });
+  bindHorizontalScrollFade(rail);
 
   return section;
 }
 
-function createViewAllCard(group, index) {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'view-all-card';
-  btn.style.setProperty('--stagger-i', String(Math.min(index, 12)));
-  btn.dataset.jumpFolder = group.id;
-  btn.setAttribute('aria-label', `查看「${group.title}」全部 ${group.items.length} 个书签`);
-  btn.innerHTML = `
-    <div class="view-all-stage">
-      <span class="view-all-icon">${ICONS.arrowRight}</span>
-      <span class="view-all-label">查看全部</span>
-      <span class="view-all-count">共 ${group.items.length} 项</span>
-    </div>
+function createGroupMoreBar(group) {
+  const bar = document.createElement('div');
+  bar.className = 'group-more-bar';
+  bar.innerHTML = `
+    <button type="button" class="group-more-pill" data-jump-folder="${escapeHtml(group.id)}" aria-label="查看「${escapeHtml(group.title)}」全部 ${group.items.length} 个书签">
+      <span>查看全部</span>
+      <span class="group-more-arrow" aria-hidden="true">${ICONS.arrowRight}</span>
+    </button>
   `;
-  return btn;
+  return bar;
 }
 
 function syncFavoritesSection() {
-  const existing = document.getElementById('favorites-section');
+  if (isTabsLayout()) {
+    renderTopFavoritesForTabsLayout();
+    return;
+  }
+  const existing = els.galleryRoot?.querySelector('#favorites-section');
   const next = buildFavoritesSectionElement();
   if (!next) {
     if (existing) existing.remove();
@@ -801,10 +1076,11 @@ function syncFavoritesSection() {
 }
 
 // --- Card Element Builder ---
-function createCardElement(bm, index) {
+function createCardElement(bm, index, options = {}) {
+  const compactFavorite = Boolean(options.compactFavorite);
   const card = document.createElement('article');
   const isBlurred = isBlurredKey(bm.key);
-  card.className = `bookmark-card${isBlurred ? ' is-cover-blurred' : ''}`;
+  card.className = `bookmark-card${isBlurred ? ' is-cover-blurred' : ''}${compactFavorite ? ' is-favorite-portal' : ''}`;
   card.style.setProperty('--stagger-i', String(Math.min(index, 12)));
   card.style.setProperty('--card-hue', String(getDomainHue(bm.url)));
   card.dataset.bookmarkId = bm.id;
@@ -827,9 +1103,25 @@ function createCardElement(bm, index) {
     ? `<img class="placeholder-favicon" src="${escapeHtml(faviconUrl)}" alt="" loading="lazy" />`
     : `<span class="placeholder-letter">${initialLetter}</span>`;
 
+  const metaHtml = compactFavorite
+    ? ''
+    : `
+    <a href="${escapeHtml(bm.url)}" class="card-meta" draggable="false" target="_blank" rel="noopener noreferrer">
+      <span class="card-meta-leading" aria-hidden="true">
+        ${faviconSmallHtml}
+        <span class="card-drag-handle">${ICONS.gripVertical}</span>
+      </span>
+      <div class="card-text">
+        <div class="card-title-row">
+          <span class="card-title">${escapeHtml(bm.title)}</span>
+        </div>
+        <span class="card-sub">${escapeHtml(subtitle)}</span>
+      </div>
+    </a>`;
+
   card.innerHTML = `
     <div class="card-stage${cachedObjUrl ? ' has-thumb' : ''}">
-      <a href="${escapeHtml(bm.url)}" class="card-link" draggable="false" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(bm.title)}">
+      <a href="${escapeHtml(bm.url)}" class="card-link" draggable="false" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(bm.title)}" title="${escapeHtml(bm.title)}">
         <div class="card-placeholder">
           <div class="placeholder-chrome" aria-hidden="true">
             <span class="placeholder-dot"></span>
@@ -851,18 +1143,7 @@ function createCardElement(bm, index) {
       </div>
       <button type="button" class="card-fav-btn${isFav ? ' is-favorited' : ''}" data-action="favorite" data-id="${escapeHtml(bm.id)}" data-key="${escapeHtml(bm.key)}" aria-label="${isFav ? '取消收藏' : '加入顶部收藏'}" aria-pressed="${isFav ? 'true' : 'false'}">${isFav ? ICONS.starFilled : ICONS.star}</button>
     </div>
-    <a href="${escapeHtml(bm.url)}" class="card-meta" draggable="false" target="_blank" rel="noopener noreferrer">
-      <span class="card-meta-leading" aria-hidden="true">
-        ${faviconSmallHtml}
-        <span class="card-drag-handle">${ICONS.gripVertical}</span>
-      </span>
-      <div class="card-text">
-        <div class="card-title-row">
-          <span class="card-title">${escapeHtml(bm.title)}</span>
-        </div>
-        <span class="card-sub">${escapeHtml(subtitle)}</span>
-      </div>
-    </a>
+    ${metaHtml}
   `;
 
   // Observe thumbnail image for lazy IndexedDB decoding only if not already warm in memory
@@ -916,6 +1197,7 @@ function renderGallery(options = {}) {
 
   initThumbObserver();
   renderSubfolderBar();
+  renderTopFavoritesForTabsLayout();
 
   const root = els.galleryRoot;
   root.innerHTML = '';
@@ -943,35 +1225,29 @@ function renderGallery(options = {}) {
     }
 
     const frag = document.createDocumentFragment();
-    const favSection = buildFavoritesSectionElement();
-    if (favSection) {
-      frag.appendChild(favSection);
+    if (!isTabsLayout()) {
+      const favSection = buildFavoritesSectionElement();
+      if (favSection) {
+        frag.appendChild(favSection);
+      }
     }
 
     let cardOffset = 0;
     const previewLimit = getGroupPreviewLimit();
-    const maxBookmarksCollapsed = Math.max(1, previewLimit - 1);
 
     for (const group of groups) {
       const section = document.createElement('section');
       section.className = 'gallery-section';
       section.dataset.groupId = group.id;
 
-      const isExpanded = state.expandedGroupsInAll.has(group.id);
-      const limit = isExpanded ? group.items.length : maxBookmarksCollapsed;
-      const visibleItems = group.items.slice(0, limit);
-      const hiddenCount = Math.max(0, group.items.length - visibleItems.length);
-      const canCollapse = isExpanded && group.items.length > maxBookmarksCollapsed;
+      const needsTruncation = group.items.length > previewLimit;
+      const visibleItems = needsTruncation ? group.items.slice(0, previewLimit) : group.items;
 
       section.innerHTML = `
         <div class="gallery-section-header">
           <div class="section-heading-group">
             <h2 class="section-heading">${escapeHtml(group.title)}</h2>
             <span class="section-count">${group.items.length}</span>
-          </div>
-          <div class="section-actions">
-            ${hiddenCount > 0 ? `<button type="button" class="text-action is-accent" data-expand-group="${escapeHtml(group.id)}">展开</button>` : ''}
-            ${canCollapse ? `<button type="button" class="text-action" data-collapse-group="${escapeHtml(group.id)}">收起</button>` : ''}
           </div>
         </div>
         <div class="card-grid"></div>
@@ -984,14 +1260,15 @@ function renderGallery(options = {}) {
       for (const bm of visibleItems) {
         grid.appendChild(createCardElement(bm, cardOffset++));
       }
-      if (!isExpanded) {
-        grid.appendChild(createViewAllCard(group, cardOffset++));
+      if (needsTruncation) {
+        section.appendChild(createGroupMoreBar(group));
       }
       frag.appendChild(section);
     }
 
     root.appendChild(frag);
     updateFooterVisibility();
+    syncAllHorizontalScrollFades();
     return;
   }
 
@@ -1069,6 +1346,7 @@ function renderGallery(options = {}) {
 
     walkSubfolders(selectedFolder.subfolders);
     root.appendChild(frag);
+    syncAllHorizontalScrollFades();
     return;
   }
 
@@ -1081,6 +1359,7 @@ function renderGallery(options = {}) {
     grid.appendChild(createCardElement(bm, idx));
   });
   root.appendChild(grid);
+  syncAllHorizontalScrollFades();
 }
 
 // --- Unified Smart Status Banner (Progress + Completion + Lightweight Onboarding Guide) ---
@@ -1904,6 +2183,7 @@ function scheduleRefreshAllData() {
 function bindEvents() {
   // Static icons hydration
   document.querySelector('.brand-mark').innerHTML = ICONS.brand;
+  if (els.topbarBrandMark) els.topbarBrandMark.innerHTML = ICONS.brand;
   els.btnCollapseSidebar.innerHTML = `
     <span class="sidebar-toggle-icon is-collapse" aria-hidden="true">${ICONS.sidebarCollapse}</span>
     <span class="sidebar-toggle-icon is-brand" aria-hidden="true">${ICONS.brand}</span>
@@ -1938,7 +2218,7 @@ function bindEvents() {
     });
   }
 
-  // Scroll separation for sticky borderless topbar & sidebar top fade mask
+  // Scroll separation for sticky borderless topbar
   window.addEventListener(
     'scroll',
     () => {
@@ -1956,14 +2236,85 @@ function bindEvents() {
     syncSidebarScrollMask();
   }
 
-  // Brand home
-  els.brandHome.addEventListener('click', (e) => {
+  // Brand home (both sidebar & topbar brand link in tabs layout)
+  const goHomeAll = (e) => {
     e.preventDefault();
     state.selectedFolderId = 'all';
     state.activeSubfolderId = 'all';
     syncSidebarActiveState();
     renderGallery({ animate: true });
-  });
+    if (isTabsLayout()) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+  els.brandHome.addEventListener('click', goHomeAll);
+  if (els.topbarBrandHome) els.topbarBrandHome.addEventListener('click', goHomeAll);
+
+  // Page layout mode toggle (Sidebar <-> Horizontal Folder Tabs)
+  if (els.btnToggleLayout) {
+    els.btnToggleLayout.addEventListener('click', async () => {
+      suppressOverlayScrollbars(320);
+      const nextMode = isTabsLayout() ? 'sidebar' : 'tabs';
+      state.prefs.layoutMode = nextMode;
+      // In tabs layout, ensure selectedFolderId is a top-level tab (if currently inside a nested subfolder, lift to its parent or 'all')
+      if (nextMode === 'tabs' && state.selectedFolderId !== 'all' && state.selectedFolderId !== 'loose') {
+        const isTop = state.topFolders.some((f) => f.id === state.selectedFolderId);
+        if (!isTop) {
+          const cur = state.folderMap.get(state.selectedFolderId);
+          const topMatch = state.topFolders.find((f) => cur && f.allBookmarks.some((b) => b.parentId === cur.id));
+          state.selectedFolderId = topMatch ? topMatch.id : 'all';
+        }
+      }
+      await savePreferences({ layoutMode: nextMode });
+      applyLayoutPreferences();
+      renderSidebar();
+      renderGallery({ animate: true });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      showToast(nextMode === 'tabs' ? '已切换为横向标签布局' : '已切换为侧边栏布局');
+    });
+  }
+
+  // Horizontal Folder Tabs click & ARIA arrow-key switching (both expanded cards & sticky compact bar)
+  const handleHorizontalTabSelect = (fid) => {
+    if (!fid || state.selectedFolderId === fid) return;
+    const wasPinned = Boolean(els.hfolderStickyHost?.classList.contains('is-pinned'));
+    state.selectedFolderId = fid;
+    state.activeSubfolderId = 'all';
+    syncSidebarActiveState();
+    renderGallery({ animate: true });
+    if (wasPinned && els.hfolderDeckWrap) {
+      const targetY = Math.max(0, els.hfolderDeckWrap.offsetTop + els.hfolderDeckWrap.offsetHeight - 64 + 2);
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
+    }
+  };
+
+  const wireTablist = (container, itemSel) => {
+    if (!container) return;
+    container.addEventListener('click', (e) => {
+      const tab = e.target.closest(itemSel);
+      if (!tab) return;
+      handleHorizontalTabSelect(tab.dataset.folderId);
+    });
+    container.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const tabs = Array.from(container.querySelectorAll(itemSel));
+      if (tabs.length < 2) return;
+      const idx = tabs.indexOf(document.activeElement);
+      if (idx < 0) return;
+      e.preventDefault();
+      const nextIdx = (idx + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      const nextTab = tabs[nextIdx];
+      nextTab.focus();
+      handleHorizontalTabSelect(nextTab.dataset.folderId);
+    });
+  };
+  wireTablist(els.hfolderDeck, '.hfolder-card[data-folder-id]');
+  wireTablist(els.hfolderCompactTrack, '.hfolder-tab[data-folder-id]');
+
+  window.addEventListener('resize', () => {
+    if (isTabsLayout()) updateCompactTabIndicator();
+    syncAllHorizontalScrollFades();
+  }, { passive: true });
 
   // Sidebar collapse toggle
   let sidebarAnimatingUntil = 0;
@@ -2214,7 +2565,7 @@ function bindEvents() {
   };
 
   const cleanupInlineTransforms = () => {
-    const items = els.galleryRoot.querySelectorAll('.bookmark-card, .view-all-card');
+    const items = els.workspace.querySelectorAll('.bookmark-card, .view-all-card');
     for (const el of items) {
       if (el.style.transition || el.style.transform || el.style.transitionDelay) {
         el.style.transition = '';
@@ -2522,6 +2873,7 @@ function bindEvents() {
     clearTimeout(cleanupTimer);
     cleanupTimer = setTimeout(() => {
       if (!dragCandidate?.active) {
+        els.workspace.classList.remove('is-reordering');
         els.galleryRoot.classList.remove('is-reordering');
         cleanupInlineTransforms();
       }
@@ -2614,22 +2966,23 @@ function bindEvents() {
     if (!IS_EXTENSION) scheduleRefreshAllData();
   };
 
-  // Prevent any native HTML5 image/link drag ghost inside the gallery
-  els.galleryRoot.addEventListener('dragstart', (e) => {
+  // Prevent any native HTML5 image/link drag ghost inside the workspace (gallery + top favorites)
+  els.workspace.addEventListener('dragstart', (e) => {
     if (e.target.closest('.bookmark-card')) {
       e.preventDefault();
     }
   });
 
-  els.galleryRoot.addEventListener('pointerdown', (e) => {
+  els.workspace.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (e.pointerType === 'touch') return;
     if (e.target.closest('button, [data-action]')) return;
     const card = e.target.closest('.bookmark-card[data-bookmark-id]');
-    if (!card) return;
+    if (!card || card.classList.contains('is-favorite-portal') || card.closest('.favorites-rail')) return;
     const bm = state.allBookmarks.find((b) => b.id === card.dataset.bookmarkId);
     if (!bm) return;
-    const originGrid = card.closest('.card-grid, .favorites-rail');
+    const originGrid = card.closest('.card-grid');
+    if (!originGrid) return;
     dragCandidate = {
       card,
       bm,
@@ -2658,6 +3011,7 @@ function bindEvents() {
         clearTimeout(cleanupTimer);
         dragCandidate.active = true;
         state.dragBookmarkId = dragCandidate.bm.id;
+        els.workspace.classList.add('is-reordering');
         els.galleryRoot.classList.add('is-reordering');
         dragCandidate.card.classList.add('is-dragging');
         document.documentElement.classList.add('is-dragging-card');
@@ -2670,12 +3024,20 @@ function bindEvents() {
 
       positionDragGhost(e.clientX, e.clientY);
 
-      // Sidebar folder drop detection takes priority when pointer enters sidebar region
-      const sidebarRight = els.sidebar ? els.sidebar.offsetWidth + 8 : 260;
-      const dropEl =
-        e.clientX <= sidebarRight
-          ? document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.nav-item[data-drop-folder-id]') || null
-          : null;
+      // Folder drop detection: sidebar folders in sidebar layout, or horizontal folder cards / compact tabs in tabs layout
+      let dropEl = null;
+      if (isTabsLayout()) {
+        dropEl =
+          document
+            .elementFromPoint(e.clientX, e.clientY)
+            ?.closest?.('.hfolder-card[data-drop-folder-id], .hfolder-tab[data-drop-folder-id]') || null;
+      } else {
+        const sidebarRight = els.sidebar ? els.sidebar.offsetWidth + 8 : 260;
+        dropEl =
+          e.clientX <= sidebarRight
+            ? document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.nav-item[data-drop-folder-id]') || null
+            : null;
+      }
       if (dropEl !== activeDropTarget) {
         clearDropTarget();
         if (dropEl) {
@@ -2807,6 +3169,7 @@ function bindEvents() {
       focusedCard.querySelector(focusSelector)?.focus({ preventScroll: true });
       clearTimeout(cleanupTimer);
       cleanupTimer = setTimeout(() => {
+        els.workspace.classList.remove('is-reordering');
         els.galleryRoot.classList.remove('is-reordering');
         cleanupInlineTransforms();
       }, 310);
@@ -2825,7 +3188,7 @@ function bindEvents() {
   });
 
   // Swallow the trailing click on card links right after completing a drag gesture
-  els.galleryRoot.addEventListener(
+  els.workspace.addEventListener(
     'click',
     (e) => {
       if (performance.now() < suppressCardClickUntil) {
@@ -2844,8 +3207,8 @@ function bindEvents() {
     renderGallery();
   });
 
-  // Gallery actions (section expand / jump / capture group / card actions)
-  els.galleryRoot.addEventListener('click', async (e) => {
+  // Gallery & top favorites card actions (section expand / jump / capture group / card actions)
+  els.workspace.addEventListener('click', async (e) => {
     const jumpBtn = e.target.closest('[data-jump-folder]');
     if (jumpBtn) {
       state.selectedFolderId = jumpBtn.dataset.jumpFolder;
@@ -2864,8 +3227,6 @@ function bindEvents() {
       const section = expandBtn.closest('.gallery-section');
       const grid = section?.querySelector('.card-grid');
       if (grid) {
-        const viewAllEl = grid.querySelector('.view-all-card');
-        if (viewAllEl) viewAllEl.remove();
         const renderedCount = grid.querySelectorAll('.bookmark-card').length;
         const rest = items.slice(renderedCount);
         const frag = document.createDocumentFragment();
@@ -2875,8 +3236,11 @@ function bindEvents() {
         grid.appendChild(frag);
         delete expandBtn.dataset.expandGroup;
         expandBtn.dataset.collapseGroup = gid;
-        expandBtn.classList.remove('is-accent');
-        expandBtn.textContent = '收起';
+        expandBtn.setAttribute('aria-expanded', 'true');
+        expandBtn.classList.add('is-expanded');
+        const labelEl = expandBtn.querySelector('.group-more-label');
+        if (labelEl) labelEl.textContent = '收起';
+        else expandBtn.textContent = '收起';
       } else {
         renderGallery();
       }
@@ -2889,27 +3253,22 @@ function bindEvents() {
       state.expandedGroupsInAll.delete(gid);
       const folder = gid === 'loose' ? null : state.folderMap.get(gid);
       const items = gid === 'loose' ? state.looseBookmarks : folder?.allBookmarks || [];
-      const title = gid === 'loose' ? '未归类书签' : folder?.title || '';
       const section = collapseBtn.closest('.gallery-section');
       const grid = section?.querySelector('.card-grid');
-      const maxBookmarksCollapsed = Math.max(1, getGroupPreviewLimit() - 1);
-      if (grid) {
+      const previewLimit = getGroupPreviewLimit();
+      if (grid && items.length > previewLimit) {
         const cards = Array.from(grid.querySelectorAll('.bookmark-card'));
-        for (let i = maxBookmarksCollapsed; i < cards.length; i++) {
+        for (let i = previewLimit; i < cards.length; i++) {
           cards[i].remove();
         }
-        if (!grid.querySelector('.view-all-card')) {
-          grid.appendChild(createViewAllCard({ id: gid, title, items }, 0));
-        }
-        const hiddenCount = Math.max(0, items.length - maxBookmarksCollapsed);
+        const hiddenCount = Math.max(0, items.length - previewLimit);
         delete collapseBtn.dataset.collapseGroup;
-        if (hiddenCount > 0) {
-          collapseBtn.dataset.expandGroup = gid;
-          collapseBtn.classList.add('is-accent');
-          collapseBtn.textContent = '展开';
-        } else {
-          collapseBtn.remove();
-        }
+        collapseBtn.dataset.expandGroup = gid;
+        collapseBtn.setAttribute('aria-expanded', 'false');
+        collapseBtn.classList.remove('is-expanded');
+        const labelEl = collapseBtn.querySelector('.group-more-label');
+        if (labelEl) labelEl.textContent = `展开其余 ${hiddenCount} 项`;
+        else collapseBtn.textContent = `展开其余 ${hiddenCount} 项`;
       } else {
         renderGallery();
       }
@@ -3028,7 +3387,7 @@ function bindEvents() {
   });
 
   // Right-click context menu on any bookmark card (or favorite card)
-  els.galleryRoot.addEventListener('contextmenu', (e) => {
+  els.workspace.addEventListener('contextmenu', (e) => {
     const card = e.target.closest('.bookmark-card[data-bookmark-id], .fav-card[data-bookmark-id]');
     if (!card) {
       closeCardContextMenu();
@@ -3469,6 +3828,8 @@ function bindEvents() {
   if (typeof ResizeObserver !== 'undefined') {
     let gridResizeTimer = null;
     const ro = new ResizeObserver(() => {
+      syncAllHorizontalScrollFades();
+      if (isTabsLayout()) updateCompactTabIndicator();
       if (state.selectedFolderId !== 'all') return;
       clearTimeout(gridResizeTimer);
       const waitMs = Math.max(120, Math.ceil(sidebarAnimatingUntil - performance.now()) + 20);
@@ -3516,21 +3877,13 @@ function initOverlayScrollbars() {
   vBar.setAttribute('aria-hidden', 'true');
   document.body.appendChild(vBar);
 
-  const hBar = document.createElement('div');
-  hBar.className = 'folio-scrollbar';
-  hBar.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(hBar);
-
   let vHideTimer = null;
-  let hHideTimer = null;
   let lastWinY = window.scrollY;
   const scrollPosMap = new WeakMap();
 
   hideAllScrollbarsFn = () => {
     clearTimeout(vHideTimer);
-    clearTimeout(hHideTimer);
     vBar.classList.remove('is-visible');
-    hBar.classList.remove('is-visible');
   };
 
   function showVerticalThumb(scrollTop, scrollHeight, clientHeight, rect) {
@@ -3552,27 +3905,6 @@ function initOverlayScrollbars() {
 
     clearTimeout(vHideTimer);
     vHideTimer = setTimeout(() => vBar.classList.remove('is-visible'), 750);
-  }
-
-  function showHorizontalThumb(scrollLeft, scrollWidth, clientWidth, rect) {
-    if (performance.now() < scrollbarSuppressUntil) return;
-    if (scrollWidth <= clientWidth + 2) return;
-    const pad = 6;
-    const trackLen = Math.max(32, clientWidth - pad * 2);
-    const thumbLen = Math.max(36, (clientWidth / scrollWidth) * trackLen);
-    const ratio = scrollLeft / (scrollWidth - clientWidth);
-    const left = rect.left + pad + ratio * (trackLen - thumbLen);
-    const top = rect.bottom - 6;
-
-    hBar.style.height = '4px';
-    hBar.style.width = `${thumbLen}px`;
-    hBar.style.transform = `translate3d(${left}px, ${top}px, 0)`;
-    hBar.style.top = '0';
-    hBar.style.left = '0';
-    hBar.classList.add('is-visible');
-
-    clearTimeout(hHideTimer);
-    hHideTimer = setTimeout(() => hBar.classList.remove('is-visible'), 750);
   }
 
   // Suppress synthetic scrollbars during window resize as well
@@ -3598,7 +3930,7 @@ function initOverlayScrollbars() {
     { passive: true }
   );
 
-  // Internal scrollable containers (only show axis that genuinely scrolled)
+  // Internal scrollable containers (vertical axis only; horizontal rails stay scrollbar-free with fade masks)
   document.addEventListener(
     'scroll',
     (e) => {
@@ -3606,18 +3938,14 @@ function initOverlayScrollbars() {
       if (!target || target === document || target === document.documentElement || !(target instanceof HTMLElement)) {
         return;
       }
-      const prev = scrollPosMap.get(target) || { top: target.scrollTop, left: target.scrollLeft };
+      const prev = scrollPosMap.get(target) || { top: target.scrollTop };
       const dy = Math.abs(target.scrollTop - prev.top);
-      const dx = Math.abs(target.scrollLeft - prev.left);
-      scrollPosMap.set(target, { top: target.scrollTop, left: target.scrollLeft });
+      scrollPosMap.set(target, { top: target.scrollTop });
 
       if (performance.now() < scrollbarSuppressUntil) return;
-      const rect = target.getBoundingClientRect();
       if (dy >= 1 && target.scrollHeight > target.clientHeight + 2) {
+        const rect = target.getBoundingClientRect();
         showVerticalThumb(target.scrollTop, target.scrollHeight, target.clientHeight, rect);
-      }
-      if (dx >= 1 && target.scrollWidth > target.clientWidth + 2) {
-        showHorizontalThumb(target.scrollLeft, target.scrollWidth, target.clientWidth, rect);
       }
     },
     { passive: true, capture: true }
@@ -3839,12 +4167,16 @@ function initCustomCursor() {
       return { label: '打开', tone: 'indigo' };
     }
 
-    if (target.closest('.view-all-card')) {
+    if (target.closest('.group-more-pill[data-jump-folder]')) {
       return { label: '查看全部', tone: 'indigo' };
     }
 
     if (target.closest('#btn-topbar-search')) {
       return { label: '搜索 ⌘K', tone: 'blue' };
+    }
+
+    if (target.closest('#btn-toggle-layout')) {
+      return { label: isTabsLayout() ? '侧边栏布局' : '横向标签布局', tone: 'violet' };
     }
 
     if (target.closest('#btn-open-tidy')) {
@@ -3960,15 +4292,20 @@ async function init() {
   }
 
   state.prefs = await loadPreferences();
+  const layoutParam = urlParams.get('layout');
+  if (layoutParam === 'tabs' || layoutParam === 'sidebar') {
+    state.prefs.layoutMode = layoutParam;
+  }
   bindEvents();
   initOverlayScrollbars();
   initSidebarBackgroundBoxes();
+  initHorizontalTabsScrollCollapse();
   initCustomCursor();
   applyTheme();
   applyLayoutPreferences();
-  // Commit initial sidebar width cleanly with transitions disabled, then unlock interactive spring transitions
+  // Commit initial sidebar/layout state cleanly with transitions disabled, then unlock interactive spring transitions
   void els.sidebar.offsetWidth;
-  document.documentElement.classList.remove('is-sidebar-collapsed-boot');
+  document.documentElement.classList.remove('is-sidebar-collapsed-boot', 'is-layout-tabs-boot');
   requestAnimationFrame(() => {
     document.documentElement.classList.remove('is-booting');
   });

@@ -255,6 +255,18 @@ export const ICONS = {
     <path d="M5 12l14 0"/>
   </svg>`,
 
+  // Tabler: layout-navbar (horizontal tabs layout)
+  layoutTabs: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/>
+    <path d="M4 9l16 0"/>
+  </svg>`,
+
+  // Tabler: layout-sidebar (left sidebar layout)
+  layoutSidebar: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/>
+    <path d="M9 4l0 16"/>
+  </svg>`,
+
   // Tabler: x
   close: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M18 6l-12 12"/>

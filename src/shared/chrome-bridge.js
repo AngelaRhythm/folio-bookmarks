@@ -429,6 +429,7 @@ export function subscribeBookmarkChanges(callback) {
 export async function loadPreferences() {
   const defaults = {
     sidebarCollapsed: false,
+    layoutMode: 'tabs',
     ttlDays: 30,
     autoCapture: true,
     remoteCoverEnabled: false,

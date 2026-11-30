@@ -108,6 +108,10 @@
       <header id="topbar" class="topbar">
         <div class="topbar-left">
           <button type="button" id="btn-mobile-menu" class="icon-btn mobile-menu-btn" aria-label="打开文件夹菜单"></button>
+          <a href="#all" class="brand-link topbar-brand" id="topbar-brand-home" aria-label="回到全部书签">
+            <span class="brand-mark" id="topbar-brand-mark" aria-hidden="true"></span>
+            <span class="brand-wordmark">Folio</span>
+          </a>
           <button type="button" id="btn-topbar-search" class="search-trigger" aria-label="搜索书签">
             <span class="search-trigger-icon" id="icon-topbar-search"></span>
             <span class="search-trigger-text">搜索书签、网址或文件夹...</span>
@@ -116,11 +120,21 @@
         </div>
 
         <div class="topbar-controls">
+          <button type="button" id="btn-toggle-layout" class="topbar-action-btn" aria-label="切换页面布局">
+            <span class="topbar-action-icon" id="icon-topbar-layout"></span>
+          </button>
           <button type="button" id="btn-open-tidy" class="topbar-action-btn" aria-label="打开或收起设置" aria-expanded="false">
             <span class="topbar-action-icon" id="icon-topbar-settings"></span>
           </button>
         </div>
       </header>
+
+      <!-- Zero-height sticky host for collapsed standard Tabs bar when scrolled in horizontal layout -->
+      <div id="hfolder-sticky-host" class="hfolder-sticky-host" hidden>
+        <div class="hfolder-compact-bar">
+          <div id="hfolder-compact-track" class="hfolder-compact-track" role="tablist" aria-label="书签文件夹标签"></div>
+        </div>
+      </div>
 
       <!-- Unified Smart Status Strip (live cover progress, completion feedback, or lightweight guide) -->
       <div id="batch-banner" class="batch-banner" data-state="hidden" hidden>
@@ -136,6 +150,15 @@
           <button type="button" id="btn-banner-secondary" class="text-action" hidden></button>
         </div>
       </div>
+
+      <!-- Horizontal Layout Top Favorites Rail (rendered above folder tabs in tabs layout) -->
+      <div id="tabs-favorites-host" class="tabs-favorites-host" hidden></div>
+
+      <!-- Horizontal Layout Expanded Folder Cards Deck (collapses to sticky standard tabs on scroll) -->
+      <section id="hfolder-deck-wrap" class="hfolder-deck-wrap" aria-label="书签文件夹" hidden>
+        <div id="hfolder-deck" class="hfolder-deck" role="tablist" aria-label="文件夹切换"></div>
+        <div id="hfolder-sentinel" class="hfolder-sentinel" aria-hidden="true"></div>
+      </section>
 
       <!-- Optional Subfolder Strip when viewing a parent folder with nested subfolders -->
       <div id="subfolder-bar" class="subfolder-bar" hidden></div>

@@ -163,6 +163,8 @@ body,
 .sidebar-scroll,
 .sidebar-nav,
 .favorites-rail,
+.hfolder-deck,
+.hfolder-compact-track,
 .drawer-body,
 .spotlight-results,
 .move-popover,
@@ -177,6 +179,8 @@ body::-webkit-scrollbar,
 .sidebar-scroll::-webkit-scrollbar,
 .sidebar-nav::-webkit-scrollbar,
 .favorites-rail::-webkit-scrollbar,
+.hfolder-deck::-webkit-scrollbar,
+.hfolder-compact-track::-webkit-scrollbar,
 .drawer-body::-webkit-scrollbar,
 .spotlight-results::-webkit-scrollbar,
 .move-popover::-webkit-scrollbar,
@@ -1450,6 +1454,446 @@ html.is-scroll-locked {
   display: none;
 }
 
+.topbar-brand {
+  display: none;
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+.app-shell[data-layout="tabs"] .topbar-brand,
+html.is-layout-tabs-boot .topbar-brand {
+  display: inline-flex;
+}
+
+.app-shell[data-layout="tabs"] .sidebar,
+.app-shell[data-layout="tabs"] .sidebar-backdrop,
+html.is-layout-tabs-boot .sidebar,
+html.is-layout-tabs-boot .sidebar-backdrop {
+  display: none;
+}
+
+.app-shell[data-layout="tabs"] .mobile-menu-btn {
+  display: none !important;
+}
+
+.app-shell[data-layout="tabs"] .gallery-root {
+  padding-top: 22px;
+}
+
+.app-shell[data-layout="tabs"] .folder-view-header {
+  display: none;
+}
+
+/* --- Horizontal Folder Tabs Layout (Top Favorites -> Expanded Folder Cards -> Sticky Standard Tabs) --- */
+.tabs-favorites-host {
+  padding: 14px 32px 0;
+}
+
+.tabs-favorites-host .favorites-rail {
+  padding: 4px 2px 2px;
+  margin: -4px -2px 0;
+}
+
+.hfolder-deck-wrap {
+  position: relative;
+  padding: 0 32px;
+  transition: opacity 200ms var(--ease-out);
+}
+
+.hfolder-deck-wrap.is-tucked {
+  opacity: 0.22;
+}
+
+.hfolder-sentinel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+}
+
+.hfolder-deck {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 24px 2px 6px;
+  margin: -6px -2px 0;
+}
+
+.hfolder-card {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 146px;
+  max-width: 204px;
+  height: 62px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  overflow: visible;
+  transition: transform var(--t-base) var(--ease-out);
+}
+
+.hfolder-card:hover {
+  transform: translateY(-2px);
+}
+
+.hfolder-card-face {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  padding: 0 13px;
+  border-radius: 13px;
+  background-color: var(--bg-surface-subtle);
+  background-clip: padding-box;
+  border: 0.5px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: border-color var(--t-fast) var(--ease-out),
+              background-color var(--t-fast) var(--ease-out),
+              box-shadow var(--t-fast) var(--ease-out);
+}
+
+[data-theme="dark"] .hfolder-card-face {
+  background-color: oklch(0.205 0 0);
+}
+
+.hfolder-card:hover .hfolder-card-face {
+  border-color: var(--border-strong);
+  background-color: var(--bg-surface);
+}
+
+[data-theme="dark"] .hfolder-card:hover .hfolder-card-face {
+  background-color: oklch(0.225 0 0);
+}
+
+.hfolder-card.is-active .hfolder-card-face {
+  background-color: var(--bg-surface);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 2px var(--accent-soft);
+}
+
+[data-theme="dark"] .hfolder-card.is-active .hfolder-card-face {
+  background-color: oklch(0.23 0 0);
+}
+
+.hfolder-card.is-drop-target .hfolder-card-face {
+  border-color: transparent;
+  background-color: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 2px var(--accent-soft);
+}
+
+/* Miniature fanned cover previews peeking cleanly behind horizontal folder card */
+.hfolder-peek-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hfolder-peek-slot .folder-mini-card {
+  bottom: -29px;
+  width: 64px;
+  height: 40px;
+  border-radius: 6px;
+  transform: translate3d(0, 26px, 0) scale(0.84) rotate(0deg);
+}
+
+.hfolder-peek-slot .folder-peek-stage[data-peek-count="3"] .folder-mini-card {
+  width: 58px;
+  height: 36px;
+}
+
+.hfolder-peek-slot .folder-peek-stage[data-peek-count="4"] .folder-mini-card {
+  width: 52px;
+  height: 34px;
+}
+
+/* 2-card fan in horizontal deck */
+.hfolder-card:hover .hfolder-peek-slot .folder-peek-stage[data-peek-count="2"] .folder-mini-card[data-peek-idx="0"],
+.hfolder-card.is-active .hfolder-peek-slot .folder-peek-stage[data-peek-count="2"] .folder-mini-card[data-peek-idx="0"] {
+  opacity: 0.98;
+  transform: translate3d(-15px, -11px, 0) scale(0.95) rotate(-7deg);
+}
+
+.hfolder-card:hover .hfolder-peek-slot .folder-peek-stage[data-peek-count="2"] .folder-mini-card[data-peek-idx="1"],
+.hfolder-card.is-active .hfolder-peek-slot .folder-peek-stage[data-peek-count="2"] .folder-mini-card[data-peek-idx="1"] {
+  opacity: 1;
+  transform: translate3d(15px, -13px, 0) scale(0.95) rotate(6deg);
+}
+
+/* 3-card fan in horizontal deck */
+.hfolder-card:hover .hfolder-peek-slot .folder-peek-stage[data-peek-count="3"] .folder-mini-card[data-peek-idx="0"],
+.hfolder-card.is-active .hfolder-peek-slot .folder-peek-stage[data-peek-count="3"] .folder-mini-card[data-peek-idx="0"] {
+  opacity: 0.96;
+  transform: translate3d(-24px, -9px, 0) scale(0.93) rotate(-9deg);
+}
+
+.hfolder-card:hover .hfolder-peek-slot .folder-peek-stage[data-peek-count="3"] .folder-mini-card[data-peek-idx="1"],
+.hfolder-card.is-active .hfolder-peek-slot .folder-peek-stage[data-peek-count="3"] .folder-mini-card[data-peek-idx="1"] {
+  opacity: 1;
+  transform: translate3d(0px, -14px, 0) scale(0.96) rotate(-1deg);
+}
+
+.hfolder-card:hover .hfolder-peek-slot .folder-peek-stage[data-peek-count="3"] .folder-mini-card[data-peek-idx="2"],
+.hfolder-card.is-active .hfolder-peek-slot .folder-peek-stage[data-peek-count="3"] .folder-mini-card[data-peek-idx="2"] {
+  opacity: 0.97;
+  transform: translate3d(24px, -10px, 0) scale(0.93) rotate(8.5deg);
+}
+
+/* 4-card fan in horizontal deck */
+.hfolder-card:hover .hfolder-peek-slot .folder-peek-stage[data-peek-count="4"] .folder-mini-card[data-peek-idx="0"],
+.hfolder-card.is-active .hfolder-peek-slot .folder-peek-stage[data-peek-count="4"] .folder-mini-card[data-peek-idx="0"] {
+  opacity: 0.95;
+  transform: translate3d(-31px, -7px, 0) scale(0.92) rotate(-11deg);
+}
+
+.hfolder-card:hover .hfolder-peek-slot .folder-peek-stage[data-peek-count="4"] .folder-mini-card[data-peek-idx="1"],
+.hfolder-card.is-active .hfolder-peek-slot .folder-peek-stage[data-peek-count="4"] .folder-mini-card[data-peek-idx="1"] {
+  opacity: 0.99;
+  transform: translate3d(-10px, -13px, 0) scale(0.95) rotate(-4deg);
+}
+
+.hfolder-card:hover .hfolder-peek-slot .folder-peek-stage[data-peek-count="4"] .folder-mini-card[data-peek-idx="2"],
+.hfolder-card.is-active .hfolder-peek-slot .folder-peek-stage[data-peek-count="4"] .folder-mini-card[data-peek-idx="2"] {
+  opacity: 1;
+  transform: translate3d(10px, -14px, 0) scale(0.95) rotate(3.5deg);
+}
+
+.hfolder-card:hover .hfolder-peek-slot .folder-peek-stage[data-peek-count="4"] .folder-mini-card[data-peek-idx="3"],
+.hfolder-card.is-active .hfolder-peek-slot .folder-peek-stage[data-peek-count="4"] .folder-mini-card[data-peek-idx="3"] {
+  opacity: 0.96;
+  transform: translate3d(31px, -8px, 0) scale(0.92) rotate(10deg);
+}
+
+.hfolder-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.hfolder-card-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Official Nucleo Glass resting monochrome palette for horizontal folder cards & compact tabs */
+.hfolder-card:not(.is-active):not(:hover) .hfolder-card-icon svg [fill^="url(#ng-"]:not([fill="url(#ng-glass-pane)"]),
+.hfolder-tab:not(.is-active):not(:hover) .hfolder-tab-icon svg [fill^="url(#ng-"]:not([fill="url(#ng-glass-pane)"]) {
+  fill: url(#ng-mono);
+}
+
+.hfolder-card:not(.is-active):not(:hover) .hfolder-card-icon svg [stroke^="url(#ng-"]:not([stroke="url(#ng-glass-stroke)"]),
+.hfolder-tab:not(.is-active):not(:hover) .hfolder-tab-icon svg [stroke^="url(#ng-"]:not([stroke="url(#ng-glass-stroke)"]) {
+  stroke: url(#ng-mono);
+}
+
+.hfolder-card:not(.is-active):not(:hover) .hfolder-card-icon svg [fill="url(#ng-glass-pane)"],
+.hfolder-tab:not(.is-active):not(:hover) .hfolder-tab-icon svg [fill="url(#ng-glass-pane)"] {
+  fill: url(#ng-mono-glass-pane);
+}
+
+.hfolder-card:not(.is-active):not(:hover) .hfolder-card-icon svg [stroke="url(#ng-glass-stroke)"],
+.hfolder-tab:not(.is-active):not(:hover) .hfolder-tab-icon svg [stroke="url(#ng-glass-stroke)"] {
+  stroke: url(#ng-mono-glass-stroke);
+}
+
+.hfolder-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.hfolder-card-title {
+  font-size: 0.875rem;
+  font-weight: 560;
+  line-height: 1.25;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hfolder-card.is-active .hfolder-card-title {
+  color: var(--accent);
+}
+
+.hfolder-card-count {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Zero-Height Sticky Host: collapses folder cards into a crisp standard Tabs bar on scroll without layout jump */
+.hfolder-sticky-host {
+  position: sticky;
+  top: var(--topbar-height);
+  z-index: 19;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hfolder-compact-bar {
+  height: 46px;
+  padding: 0 32px;
+  background-color: var(--bg-topbar-scrolled);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 0.5px solid var(--border-hairline);
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+  transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-out);
+}
+
+.hfolder-sticky-host.is-pinned .hfolder-compact-bar {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.hfolder-compact-track {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.hfolder-tab {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  padding: 0 12px;
+  font-size: 0.875rem;
+  font-weight: 480;
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
+}
+
+.hfolder-tab:hover {
+  color: var(--text-primary);
+}
+
+.hfolder-tab.is-active {
+  color: var(--text-primary);
+  font-weight: 580;
+}
+
+.hfolder-tab.is-drop-target {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.hfolder-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.hfolder-tab-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.hfolder-tab-count {
+  font-size: 0.72rem;
+  line-height: 1.4;
+  padding: 0 6px;
+  border-radius: 999px;
+  background-color: var(--bg-surface-subtle);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.hfolder-tab.is-active .hfolder-tab-count {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.hfolder-tab-indicator {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background-color: var(--accent);
+  pointer-events: none;
+  opacity: 0;
+  transition: transform 240ms var(--ease-out),
+              width 240ms var(--ease-out),
+              opacity 140ms var(--ease-out);
+}
+
+/* Dynamic Horizontal Scroll Transparent Gradient Cues (works seamlessly on Light, Dark & Frosted Glass) */
+.favorites-rail.has-fade-right,
+.hfolder-deck.has-fade-right,
+.hfolder-compact-track.has-fade-right {
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 48px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 48px), transparent 100%);
+}
+
+.favorites-rail.has-fade-left,
+.hfolder-deck.has-fade-left,
+.hfolder-compact-track.has-fade-left {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 48px, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 48px, #000 100%);
+}
+
+.favorites-rail.has-fade-left.has-fade-right,
+.hfolder-deck.has-fade-left.has-fade-right,
+.hfolder-compact-track.has-fade-left.has-fade-right {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 48px, #000 calc(100% - 48px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 48px, #000 calc(100% - 48px), transparent 100%);
+}
+
+@media (max-width: 720px) {
+  .tabs-favorites-host {
+    padding: 14px 16px 4px;
+  }
+
+  .hfolder-deck-wrap,
+  .hfolder-compact-bar {
+    padding: 0 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hfolder-card,
+  .hfolder-card-face,
+  .hfolder-compact-bar,
+  .hfolder-tab-indicator,
+  .hfolder-deck-wrap {
+    transition: none !important;
+  }
+}
+
 .topbar-controls {
   display: flex;
   align-items: center;
@@ -1982,9 +2426,27 @@ html.is-scroll-locked {
 }
 
 .favorites-rail .bookmark-card {
-  flex: 0 0 264px;
-  width: 264px;
+  flex: 0 0 236px;
+  width: 236px;
+  padding: 0;
+  gap: 0;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
   scroll-snap-align: start;
+}
+
+[data-theme="dark"] .favorites-rail .bookmark-card,
+[data-theme="dark"] .favorites-rail .bookmark-card:hover {
+  background: transparent;
+}
+
+.favorites-rail .card-stage {
+  border-radius: 12px;
+}
+
+.favorites-rail .bookmark-card:hover .card-stage {
+  border-color: var(--border-strong);
 }
 
 .gallery-section-header {
@@ -2025,87 +2487,83 @@ html.is-scroll-locked {
   gap: 6px;
 }
 
-/* "View All" Last Card in Each Folder Group (matches unified bookmark card height & radius) */
-.view-all-card {
+/* Centered Bottom Hairline Capsule Button ("查看全部") for Truncated Groups */
+.group-more-bar {
   display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-width: 0;
-  text-align: left;
-}
-
-.gallery-root.is-entering .view-all-card {
-  animation: cardEnter 220ms var(--ease-out) both;
-  animation-delay: calc(var(--stagger-i, 0) * 16ms);
-}
-
-.view-all-stage {
-  position: relative;
-  display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  width: 100%;
+  gap: 14px;
+  margin-top: 2px;
+}
+
+.group-more-bar::before,
+.group-more-bar::after {
+  content: "";
   flex: 1;
-  min-height: 196px;
-  border-radius: 15px;
-  background-color: var(--bg-surface-subtle);
-  border: 0.5px dashed var(--border-strong);
-  color: var(--text-secondary);
-  transition: transform var(--t-base) var(--ease-out),
-              background-color var(--t-fast) var(--ease-out),
-              border-color var(--t-fast) var(--ease-out),
-              color var(--t-fast) var(--ease-out);
+  max-width: 180px;
+  height: 0.5px;
+  pointer-events: none;
 }
 
-[data-theme="dark"] .view-all-stage {
-  background-color: oklch(0.205 0 0);
+.group-more-bar::before {
+  background: linear-gradient(90deg, transparent 0%, var(--border-hairline) 100%);
 }
 
-.view-all-card:hover .view-all-stage {
-  transform: translateY(-2px);
-  background-color: var(--bg-hover);
-  border-style: solid;
-  border-color: var(--border-strong);
-  color: var(--text-primary);
+.group-more-bar::after {
+  background: linear-gradient(270deg, transparent 0%, var(--border-hairline) 100%);
 }
 
-[data-theme="dark"] .view-all-card:hover .view-all-stage {
-  background-color: oklch(0.22 0 0);
-}
-
-.view-all-icon {
+.group-more-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px 0 16px;
+  border-radius: 999px;
   background-color: var(--bg-surface);
   border: 0.5px solid var(--border-hairline);
+  font-size: 0.78rem;
+  font-weight: 520;
   color: var(--text-secondary);
-  transition: transform var(--t-base) var(--ease-out),
-              color var(--t-fast) var(--ease-out),
-              border-color var(--t-fast) var(--ease-out);
+  white-space: nowrap;
+  transition: border-color var(--t-fast) var(--ease-out),
+              background-color var(--t-fast) var(--ease-out),
+              color var(--t-fast) var(--ease-out);
 }
 
-.view-all-card:hover .view-all-icon {
-  transform: translateX(3px);
-  color: var(--accent);
-  border-color: var(--accent-soft);
+[data-theme="dark"] .group-more-pill {
+  background-color: oklch(0.205 0 0);
 }
 
-.view-all-label {
-  font-size: var(--text-body);
-  font-weight: 560;
+.group-more-pill:hover {
+  border-color: var(--border-strong);
+  background-color: var(--bg-hover);
   color: var(--text-primary);
 }
 
-.view-all-count {
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
+[data-theme="dark"] .group-more-pill:hover {
+  background-color: oklch(0.24 0 0);
+}
+
+.group-more-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
   color: var(--text-muted);
+  transition: transform var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.group-more-arrow svg {
+  width: 13px;
+  height: 13px;
+}
+
+.group-more-pill:hover .group-more-arrow {
+  transform: translateX(2px);
+  color: var(--accent);
 }
 
 /* Right-Click Context Menu for Bookmark Cards */
@@ -2340,6 +2798,7 @@ html.is-scroll-locked {
 }
 
 /* Disable cardEnter fill-mode during drag ripple / FLIP settle and silent post-drop refresh */
+.workspace.is-reordering .bookmark-card,
 .gallery-root.is-reordering .bookmark-card,
 .gallery-root.is-reordering .view-all-card,
 .gallery-root.is-no-enter-anim .bookmark-card,
@@ -2352,6 +2811,7 @@ html.is-scroll-locked {
   transition: none !important;
 }
 
+.workspace.is-reordering .favorites-rail,
 .gallery-root.is-reordering .favorites-rail {
   scroll-snap-type: none;
 }
@@ -4483,8 +4943,8 @@ html.is-dragging-card * {
   html.has-custom-cursor .bookmark-card *,
   html.has-custom-cursor .fav-card,
   html.has-custom-cursor .fav-card *,
-  html.has-custom-cursor .view-all-card,
-  html.has-custom-cursor .view-all-card *,
+  html.has-custom-cursor .group-more-pill,
+  html.has-custom-cursor .group-more-pill *,
   html.has-custom-cursor .btn-primary,
   html.has-custom-cursor .btn-primary * {
     cursor: var(--folio-cursor-indigo, pointer);

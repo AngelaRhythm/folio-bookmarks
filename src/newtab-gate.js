@@ -8,6 +8,11 @@
     if (localStorage.getItem('folio_sidebar_collapsed') === '1') {
       root.classList.add('is-sidebar-collapsed-boot');
     }
+    const urlLayout = new URLSearchParams(window.location.search).get('layout');
+    const savedLayout = localStorage.getItem('folio_layout_mode');
+    if (urlLayout === 'tabs' || (!urlLayout && savedLayout !== 'sidebar')) {
+      root.classList.add('is-layout-tabs-boot');
+    }
   } catch {
     // Ignore storage restrictions
   }
