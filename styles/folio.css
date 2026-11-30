@@ -4554,6 +4554,218 @@ html.is-dragging-card * {
   object-fit: contain;
 }
 
+/* --- Bookmark Health Tab: Interactive Duplicate Cards --- */
+.dup-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 11px;
+  background-color: var(--bg-surface);
+  border: 0.5px solid var(--border-hairline);
+}
+
+.dup-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dup-thumb-link {
+  display: inline-flex;
+  flex-shrink: 0;
+  border-radius: 6px;
+  transition: opacity var(--t-fast) var(--ease-out);
+}
+
+.dup-thumb-link:hover {
+  opacity: 0.85;
+}
+
+.dup-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dup-title {
+  font-size: 0.85rem;
+  font-weight: 560;
+  line-height: 1.3;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dup-host {
+  font-size: 0.74rem;
+  line-height: 1.25;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dup-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background-color: var(--bg-surface-subtle);
+  border: 0.5px solid var(--border-hairline);
+  font-size: 0.72rem;
+  font-weight: 580;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+/* Direct-Action Folder Copy List (hovering "移除" previews deletion on that exact row) */
+.dup-copy-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: 9px;
+  background-color: var(--bg-surface-subtle);
+  border: 0.5px solid var(--border-hairline);
+  overflow: hidden;
+}
+
+.dup-copy-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  padding: 6px 8px 6px 10px;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+
+.dup-copy-row + .dup-copy-row {
+  border-top: 0.5px solid var(--border-hairline);
+}
+
+.dup-copy-row:has(.dup-row-remove:hover) {
+  background-color: oklch(0.56 0.19 25 / 0.065);
+}
+
+.dup-copy-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  transition: opacity var(--t-fast) var(--ease-out);
+}
+
+.dup-copy-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dup-copy-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.dup-copy-folder {
+  font-size: 0.8rem;
+  font-weight: 520;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--t-fast) var(--ease-out), opacity var(--t-fast) var(--ease-out);
+}
+
+.dup-copy-date {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.dup-copy-row:has(.dup-row-remove:hover) .dup-copy-folder {
+  color: var(--danger);
+  text-decoration: line-through;
+  text-decoration-color: oklch(0.56 0.19 25 / 0.55);
+}
+
+.dup-copy-row:has(.dup-row-remove:hover) .dup-copy-icon,
+.dup-copy-row:has(.dup-row-remove:hover) .dup-copy-date {
+  opacity: 0.55;
+}
+
+.dup-row-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background-color: transparent;
+  border: 0.5px solid transparent;
+  font-size: 0.74rem;
+  font-weight: 520;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color var(--t-fast) var(--ease-out),
+              background-color var(--t-fast) var(--ease-out),
+              border-color var(--t-fast) var(--ease-out);
+}
+
+.dup-copy-row:hover .dup-row-remove {
+  color: var(--danger);
+}
+
+.dup-row-remove:hover {
+  color: var(--danger);
+  background-color: oklch(0.56 0.19 25 / 0.12);
+  border-color: oklch(0.56 0.19 25 / 0.28);
+}
+
+.dup-empty-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 14px;
+  border-radius: 10px;
+  background-color: var(--bg-surface);
+  border: 0.5px solid var(--border-hairline);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.dup-empty-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--ok-emerald-lo);
+  box-shadow: 0 0 0 3px oklch(0.56 0.165 156 / 0.14);
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .dup-empty-dot {
+  background-color: var(--ok-emerald-hi);
+  box-shadow: 0 0 0 3px oklch(0.72 0.145 156 / 0.18);
+}
+
 .drawer-mini-letter {
   font-size: var(--text-sm);
   font-weight: 600;

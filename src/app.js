@@ -396,7 +396,11 @@ function parseBookmarkTree(tree) {
   const dups = [];
   for (const [key, items] of normMap.entries()) {
     if (items.length > 1) {
-      const sorted = [...items].sort((a, b) => (a.dateAdded || 0) - (b.dateAdded || 0));
+      // Order copies: organized folders first, then newest first
+      const sorted = [...items].sort((a, b) => {
+        if (Boolean(a.isRootLoose) !== Boolean(b.isRootLoose)) return a.isRootLoose ? 1 : -1;
+        return (b.dateAdded || 0) - (a.dateAdded || 0);
+      });
       dups.push({ key, url: sorted[0].url, title: sorted[0].title, items: sorted });
     }
   }
@@ -1650,38 +1654,87 @@ async function hydrateDrawerMiniThumbs(container) {
   }
 }
 
+function formatRelativeAdded(ts) {
+  if (!ts) return '';
+  const diffDays = Math.max(0, Math.floor((Date.now() - ts) / (24 * 60 * 60 * 1000)));
+  if (diffDays === 0) return '今天';
+  if (diffDays < 30) return `${diffDays} 天前`;
+  if (diffDays < 365) return `${Math.floor(diffDays / 30)} 个月前`;
+  return `${Math.floor(diffDays / 365)} 年前`;
+}
+
 function renderTidyContent() {
   const container = els.tidyContent;
+  const prevScrollTop = container.scrollTop;
 
   if (state.tidy.tab === 'health') {
     const publicBookmarks = state.allBookmarks.filter((b) => !isBookmarkExcludedFromCover(b));
     const missingPublic = publicBookmarks.filter((b) => !state.thumbMeta.has(b.key));
     const coveredCount = publicBookmarks.length - missingPublic.length;
+    const coveragePct = publicBookmarks.length > 0 ? Math.round((coveredCount / publicBookmarks.length) * 100) : 100;
 
-    const dupRowsHtml =
+    const dupCardsHtml =
       state.duplicates.length > 0
-        ? state.duplicates
+        ? `<div class="dup-card-list">${state.duplicates
             .map((dup) => {
-              const keep = dup.items[0];
-              const extras = dup.items.slice(1);
+              const primary = dup.items[0];
+              const rowsHtml = dup.items
+                .map((it) => {
+                  const folderIcon = it.isRootLoose
+                    ? ICONS.glassInbox
+                    : getSidebarFolderIcon(it.topFolderTitle || it.folderTitle, true);
+                  const addedText = formatRelativeAdded(it.dateAdded);
+                  return `
+                    <div class="dup-copy-row">
+                      <span class="dup-copy-icon" aria-hidden="true">${folderIcon}</span>
+                      <div class="dup-copy-info">
+                        <span class="dup-copy-folder">${escapeHtml(it.folderPath)}</span>
+                        ${addedText ? `<span class="dup-copy-date">${addedText}</span>` : ''}
+                      </div>
+                      <button
+                        type="button"
+                        class="dup-row-remove"
+                        data-remove-dup-id="${escapeHtml(it.id)}"
+                        data-remove-dup-folder="${escapeHtml(it.folderPath)}"
+                        data-remove-dup-key="${escapeHtml(dup.key)}"
+                        aria-label="从「${escapeHtml(it.folderPath)}」移除此副本"
+                      >移除</button>
+                    </div>
+                  `;
+                })
+                .join('');
+
               return `
-                <div class="settings-item-row">
-                  ${buildDrawerMiniThumbHtml(keep)}
-                  <div class="settings-item-main">
-                    <span class="settings-item-title">${escapeHtml(dup.title)}</span>
-                    <span class="settings-item-desc">保留「${escapeHtml(keep.folderPath)}」 · 重复于 ${extras.map((e) => `「${escapeHtml(e.folderPath)}」`).join('、')}</span>
+                <article class="dup-card">
+                  <div class="dup-card-head">
+                    <a href="${escapeHtml(primary.url)}" class="dup-thumb-link" target="_blank" rel="noopener noreferrer" aria-label="打开「${escapeHtml(primary.title)}」">
+                      ${buildDrawerMiniThumbHtml(primary)}
+                    </a>
+                    <div class="dup-meta">
+                      <span class="dup-title">${escapeHtml(primary.title)}</span>
+                      <span class="dup-host">${escapeHtml(primary.host)}</span>
+                    </div>
+                    <span class="dup-count-badge">×${dup.items.length}</span>
                   </div>
-                  <button type="button" class="text-action is-danger tidy-row-action" data-tidy-dedupe="${escapeHtml(extras.map((e) => e.id).join(','))}">删除</button>
-                </div>
+                  <div class="dup-copy-list">
+                    ${rowsHtml}
+                  </div>
+                </article>
               `;
             })
-            .join('')
-        : `<div class="settings-item-row"><div class="settings-item-main"><span class="settings-item-desc">无重复书签</span></div></div>`;
+            .join('')}</div>`
+        : `<div class="dup-empty-card"><span class="dup-empty-dot" aria-hidden="true"></span><span>全部书签无重复</span></div>`;
+
+    const dupHeadRight =
+      state.duplicates.length > 0
+        ? `<span class="settings-card-meta">点击移除多余副本</span>`
+        : `<span class="settings-card-meta">无重复</span>`;
 
     container.innerHTML = `
       <section class="settings-card">
         <div class="settings-card-head">
           <h3 class="settings-card-title">封面覆盖</h3>
+          <span class="settings-card-meta">${coveragePct}%</span>
         </div>
         <div class="settings-stat-grid">
           <div class="settings-stat-box">
@@ -1697,17 +1750,21 @@ function renderTidyContent() {
 
       <section class="settings-card">
         <div class="settings-card-head">
-          <h3 class="settings-card-title">重复收藏 (${state.duplicates.length})</h3>
+          <span class="setting-title-inline">
+            <h3 class="settings-card-title">重复收藏</h3>
+            ${state.duplicates.length > 0 ? `<span class="settings-count-pill">${state.duplicates.length}</span>` : ''}
+          </span>
+          ${dupHeadRight}
         </div>
-        <div class="settings-subcard-list">${dupRowsHtml}</div>
+        ${dupCardsHtml}
       </section>
     `;
+    container.scrollTop = prevScrollTop;
     hydrateDrawerMiniThumbs(container);
     return;
   }
 
   // Tab 1: General & Cache Settings (Visual-first, aligned 1:1 with welcome.html)
-  const prevScrollTop = container.scrollTop;
   const excludedSet = new Set(state.prefs.excludedFolderIds || []);
   const missingPublicCount = getMissingCapturableBookmarks().length;
   const isRemote = Boolean(state.prefs.remoteCoverEnabled);
@@ -3601,14 +3658,20 @@ function bindEvents() {
   });
 
   els.tidyContent.addEventListener('click', async (e) => {
-    // 1. Remove duplicate bookmarks
-    const dedupeBtn = e.target.closest('[data-tidy-dedupe]');
-    if (dedupeBtn) {
-      const ids = dedupeBtn.dataset.tidyDedupe.split(',').filter(Boolean);
-      for (const id of ids) {
-        await removeBookmark(id);
+    // 1. Direct per-copy duplicate removal (predictable 1-click delete on the exact chosen folder copy)
+    const removeCopyBtn = e.target.closest('[data-remove-dup-id]');
+    if (removeCopyBtn) {
+      const id = removeCopyBtn.dataset.removeDupId;
+      const folder = removeCopyBtn.dataset.removeDupFolder || '';
+      const dupKey = removeCopyBtn.dataset.removeDupKey || '';
+      const group = state.duplicates.find((d) => d.key === dupKey);
+      const remaining = group ? group.items.filter((it) => it.id !== id) : [];
+      await removeBookmark(id);
+      if (remaining.length === 1) {
+        showToast(`已从「${folder}」移除，保留「${remaining[0].folderPath}」`);
+      } else {
+        showToast(`已从「${folder}」移除重复书签`);
       }
-      showToast(`已移除 ${ids.length} 条重复书签`);
       await refreshAllData();
       return;
     }
@@ -4205,7 +4268,7 @@ function initCustomCursor() {
       if (text) return { label: text, tone: 'violet' };
     }
 
-    const dangerEl = target.closest('.btn-danger, .context-menu-item.is-danger');
+    const dangerEl = target.closest('.btn-danger, .context-menu-item.is-danger, .dup-row-remove');
     if (dangerEl) {
       const txt = dangerEl.textContent?.trim();
       return { label: txt && txt.length <= 6 ? txt : '移除', tone: 'rose' };
