@@ -278,6 +278,7 @@ html.is-scroll-locked {
   display: flex;
   min-height: 100dvh;
   width: 100%;
+  overflow-x: clip;
   transition: filter var(--t-base) var(--ease-out), transform var(--t-base) var(--ease-out);
 }
 
@@ -2381,12 +2382,18 @@ html.is-layout-tabs-boot .sidebar-backdrop {
   opacity: 1;
 }
 
+.footer-watermark-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .footer-watermark {
   position: absolute;
   left: 50%;
   bottom: -14px;
   transform: translateX(-50%);
-  clip-path: inset(0 0 14px 0);
   font-size: clamp(4.5rem, 11vw, 8.5rem);
   font-weight: 800;
   letter-spacing: -0.05em;
@@ -2465,21 +2472,24 @@ html.is-layout-tabs-boot .sidebar-backdrop {
 }
 
 .favorites-rail {
+  --fav-gap: 16px;
+  --fav-min-card: 156px;
   position: relative;
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
-  gap: 16px;
+  gap: var(--fav-gap);
   overflow-x: auto;
   overflow-y: visible;
   padding: 18px 10px 10px;
   margin: -18px -10px -6px;
   scroll-snap-type: x proximity;
+  scroll-padding-inline: 10px;
 }
 
 .favorites-rail .bookmark-card {
-  flex: 0 0 236px;
-  width: 236px;
+  flex: 0 0 max(var(--fav-min-card), calc((100% - var(--fav-gap) * 6) / 6.5));
+  width: max(var(--fav-min-card), calc((100% - var(--fav-gap) * 6) / 6.5));
   padding: 0;
   gap: 0;
   border: none;
@@ -2789,13 +2799,14 @@ html.is-layout-tabs-boot .sidebar-backdrop {
   color: var(--text-primary);
 }
 
-/* Responsive 16:10 Card Grid: dynamic 1-4 columns (capped at 4 per row) */
+/* Responsive 16:10 Card Grid: dynamic 1-6 columns (capped at 6 per row) */
 .card-grid {
   position: relative;
   --grid-gap-x: 16px;
   --grid-gap-y: 16px;
+  --grid-min-card: 170px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(max(220px, calc((100% - var(--grid-gap-x) * 3) / 4)), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(var(--grid-min-card), calc((100% - var(--grid-gap-x) * 5 - 1px) / 6)), 1fr));
   gap: var(--grid-gap-y) var(--grid-gap-x);
 }
 
@@ -3881,32 +3892,15 @@ html.is-dragging-card * {
 
 .drawer-tabs-wrap {
   position: relative;
-  padding: 12px 20px;
-  border-bottom: 0.5px solid var(--border-hairline);
+  padding: 14px 20px 4px;
   flex-shrink: 0;
-}
-
-.drawer-tabs-wrap::before {
-  content: "";
-  position: absolute;
-  left: -0.5px;
-  bottom: -0.5px;
-  width: 12px;
-  height: 16px;
-  transform: translateY(50%);
-  background-image: var(--divider-joint-t-inset);
-  background-repeat: no-repeat;
-  background-position: left center;
-  background-size: 12px 16px;
-  pointer-events: none;
-  z-index: 2;
 }
 
 .drawer-body {
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 18px 20px 40px;
+  padding: 12px 20px 40px;
   display: flex;
   flex-direction: column;
   gap: 16px;
