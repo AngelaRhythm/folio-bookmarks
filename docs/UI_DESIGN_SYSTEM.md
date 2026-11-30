@@ -104,4 +104,4 @@
 - 通过 `compositionstart` / `compositionend` + `e.isComposing` + `e.keyCode === 229` + 结束组合后 `80ms` 防抖窗口，确保中文拼音输入法按回车确认候选词时不会误触发打开书签。
 
 ### 5.5 极简水印页脚（`#gallery-footer`）
-- 灵感源自 Aceternity 水印页脚：底部大号低透明度 `FOLIO` 字标 + 内容区正中单个 `36×36` 圆形 Tabler `arrow-up` 回到顶部图标按钮，零多余统计文案。
+- 灵感源自 Aceternity 水印页脚：底部居中大号低透明度 `FOLIO` 字标（独立 `overflow: hidden` 裁切层防止底部溢出），左侧放置 `36×36` 圆形 Tabler `arrow-up` 回到顶部按钮，右侧并排展示 `Bonjour!`、`Follow`（X）、`GitHub` 三个带品牌矢量图标的 `0.5px` 描边胶囊外链。

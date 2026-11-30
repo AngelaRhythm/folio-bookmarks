@@ -2340,7 +2340,7 @@ html.is-layout-tabs-boot .sidebar-backdrop {
 .gallery-footer {
   position: relative;
   margin-top: auto;
-  padding: 36px 32px 44px;
+  padding: 20px 32px 22px;
   border-top: 0.5px solid var(--border-hairline);
   overflow: visible;
   user-select: none;
@@ -2392,9 +2392,9 @@ html.is-layout-tabs-boot .sidebar-backdrop {
 .footer-watermark {
   position: absolute;
   left: 50%;
-  bottom: -14px;
+  bottom: -10px;
   transform: translateX(-50%);
-  font-size: clamp(4.5rem, 11vw, 8.5rem);
+  font-size: clamp(3.25rem, 7.5vw, 5.75rem);
   font-weight: 800;
   letter-spacing: -0.05em;
   line-height: 0.85;
@@ -2415,7 +2415,67 @@ html.is-layout-tabs-boot .sidebar-backdrop {
   z-index: 1;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.footer-links {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.footer-link {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background-color: var(--bg-surface);
+  border: 0.5px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--text-secondary);
+  transition: border-color var(--t-fast) var(--ease-out),
+              color var(--t-fast) var(--ease-out),
+              background-color var(--t-fast) var(--ease-out),
+              transform var(--t-fast) var(--ease-out);
+}
+
+.footer-link-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  opacity: 0.78;
+  transition: opacity var(--t-fast) var(--ease-out),
+              transform 220ms var(--ease-out);
+}
+
+.footer-link:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.footer-link:hover .footer-link-icon {
+  opacity: 1;
+}
+
+.footer-link.is-bonjour:hover .footer-link-icon {
+  transform: rotate(-10deg);
+}
+
+.footer-link:active {
+  transform: translateY(0);
 }
 
 .footer-top-btn {
@@ -3768,6 +3828,21 @@ html.is-dragging-card * {
   gap: 2px;
 }
 
+.spotlight-group-label {
+  padding: 4px 10px 4px;
+  font-size: 0.75rem;
+  font-weight: 560;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.spotlight-group-label.has-top-divider {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--border-hairline);
+}
+
 .spotlight-item {
   display: flex;
   align-items: center;
@@ -3777,6 +3852,20 @@ html.is-dragging-card * {
   border-radius: var(--radius-sm);
   text-align: left;
   transition: background-color var(--t-fast) var(--ease-out);
+}
+
+.spotlight-item.is-history {
+  padding: 0 8px 0 0;
+  gap: 6px;
+}
+
+.spotlight-item-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px 8px 10px;
 }
 
 .spotlight-item:hover,
@@ -3806,6 +3895,58 @@ html.is-dragging-card * {
   height: 100%;
   object-fit: cover;
   object-position: top center;
+}
+
+.spotlight-mini-thumb.is-history-thumb {
+  color: var(--text-muted);
+}
+
+.spotlight-mini-thumb.is-history-thumb .spotlight-history-favicon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.spotlight-history-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.spotlight-history-delete {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.92);
+  transition: opacity var(--t-fast) var(--ease-out),
+              transform var(--t-fast) var(--ease-out),
+              background-color var(--t-fast) var(--ease-out),
+              color var(--t-fast) var(--ease-out);
+}
+
+.spotlight-item.is-history:hover .spotlight-history-delete,
+.spotlight-item.is-history:focus-within .spotlight-history-delete {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+.spotlight-history-delete:hover,
+.spotlight-history-delete:focus-visible {
+  color: var(--danger);
+  background-color: color-mix(in oklch, var(--danger) 12%, transparent);
+}
+
+.spotlight-history-delete:active {
+  transform: scale(0.92);
 }
 
 .spotlight-item-text {
@@ -5082,6 +5223,10 @@ html.is-dragging-card * {
     padding: 12px 24px 56px;
   }
 
+  .gallery-footer {
+    padding: 18px 24px 20px;
+  }
+
   .batch-banner {
     margin: 16px 24px 8px;
   }
@@ -5111,6 +5256,10 @@ html.is-dragging-card * {
 
   .gallery-root {
     padding: 12px 20px 56px;
+  }
+
+  .gallery-footer {
+    padding: 18px 20px 20px;
   }
 
   .batch-banner {
@@ -5201,6 +5350,10 @@ html.is-dragging-card * {
   .gallery-root {
     padding: 10px 16px 48px;
     gap: 28px;
+  }
+
+  .gallery-footer {
+    padding: 16px 16px 18px;
   }
 
   .card-grid {
@@ -5301,6 +5454,8 @@ html.is-dragging-card * {
   html.has-custom-cursor .btn-danger *,
   html.has-custom-cursor .context-menu-item.is-danger,
   html.has-custom-cursor .context-menu-item.is-danger *,
+  html.has-custom-cursor .spotlight-history-delete,
+  html.has-custom-cursor .spotlight-history-delete *,
   html.has-custom-cursor .chip-remove,
   html.has-custom-cursor .chip-remove * {
     cursor: var(--folio-cursor-rose, pointer);
