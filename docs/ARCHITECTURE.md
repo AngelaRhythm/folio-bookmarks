@@ -41,7 +41,7 @@ Folio 是一个**零构建、纯原生 ES Modules** 的 Chrome Extension（Manif
 | `src/app.js` | UI 线程 | 前端状态管理、双布局调度（默认横向文件夹 Tabs / 可切换左侧栏）、纯封面快捷收藏条、树模型解析、画廊渲染、统一多态横幅、实时联动、拖拽排序与归类、Spotlight、与引导页对齐的右侧分屏设置、纵向悬浮滚动条与自定义指针 |
 | `src/background.js` | Service Worker | 首次安装自动打开 `welcome.html`、多入口启动调度（扩展图标/启动首页/全局快捷键与方案 A 切回）、本地被动截屏、重定向追踪、可选 Plan A 远程补齐队列与孤儿缓存清理 |
 | `src/icons.js` | UI 线程 | 双轨 SVG 图标注册表（Nucleo Glass + Tabler Icons）与矢量修饰键帽渲染器 `renderShortcutKeycapsHtml()` |
-| `src/shared/chrome-bridge.js` | UI 线程 | `IS_EXTENSION` 适配层：扩展内走原生 `chrome.*`，HTTP 预览时无缝切换内存 Mock 树与 Canvas 封面 |
+| `src/shared/chrome-bridge.js` | UI 线程 | `IS_EXTENSION` 适配层：扩展内走原生 `chrome.*`（含 `chrome.bookmarks` 与 `chrome.history` 检索/删除），HTTP 预览时无缝切换内存 Mock 树、Mock 历史记录与 Canvas 封面 |
 | `src/shared/db.js` | UI & SW 共享 | IndexedDB（`folio_bookmark_gallery` / `thumbnails`）读写、统计与孤儿回收 |
 | `src/shared/url.js` | UI & SW 共享 | URL 规范化、内网/私有地址识别、`toSafePublicOrigin()` 脱敏、原生 favicon URL、色相哈希 |
 

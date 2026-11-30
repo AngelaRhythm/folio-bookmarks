@@ -112,9 +112,9 @@
             <span class="brand-mark" id="topbar-brand-mark" aria-hidden="true"></span>
             <span class="brand-wordmark">Folio</span>
           </a>
-          <button type="button" id="btn-topbar-search" class="search-trigger" aria-label="搜索书签">
+          <button type="button" id="btn-topbar-search" class="search-trigger" aria-label="搜索书签与历史记录">
             <span class="search-trigger-icon" id="icon-topbar-search"></span>
-            <span class="search-trigger-text">搜索书签、网址或文件夹...</span>
+            <span class="search-trigger-text">搜索书签、历史记录或文件夹...</span>
             <span class="search-trigger-key">⌘K</span>
           </button>
         </div>
@@ -168,11 +168,27 @@
 
       <!-- Minimalist End-of-Gallery Colophon Footer (Aceternity watermark style) -->
       <footer id="gallery-footer" class="gallery-footer" aria-label="页面底部">
-        <span class="footer-watermark" aria-hidden="true">FOLIO</span>
+        <div class="footer-watermark-clip" aria-hidden="true">
+          <span class="footer-watermark">FOLIO</span>
+        </div>
         <div class="footer-inner">
           <button type="button" id="btn-back-to-top" class="footer-top-btn" aria-label="回到页面顶部">
             <span class="footer-top-icon" id="icon-footer-top"></span>
           </button>
+          <nav class="footer-links" aria-label="作者与项目链接">
+            <a href="https://bonjour.bio/pengyuz" class="footer-link is-bonjour" target="_blank" rel="noopener noreferrer">
+              <span class="footer-link-icon" id="icon-footer-bonjour" aria-hidden="true"></span>
+              <span>Bonjour!</span>
+            </a>
+            <a href="https://x.com/AngelaRhythm" class="footer-link" target="_blank" rel="noopener noreferrer">
+              <span class="footer-link-icon" id="icon-footer-x" aria-hidden="true"></span>
+              <span>Follow</span>
+            </a>
+            <a href="https://github.com/AngelaRhythm" class="footer-link" target="_blank" rel="noopener noreferrer">
+              <span class="footer-link-icon" id="icon-footer-github" aria-hidden="true"></span>
+              <span>GitHub</span>
+            </a>
+          </nav>
         </div>
       </footer>
     </main>
@@ -200,14 +216,14 @@
 
   <!-- Spotlight Search Overlay -->
   <div id="spotlight-overlay" class="modal-overlay" hidden aria-hidden="true">
-    <div class="spotlight-dialog" role="dialog" aria-modal="true" aria-label="搜索书签">
+    <div class="spotlight-dialog" role="dialog" aria-modal="true" aria-label="搜索书签与历史记录">
       <div class="spotlight-input-row">
         <span class="spotlight-icon" id="icon-spotlight-search"></span>
         <input
           type="text"
           id="spotlight-input"
           class="spotlight-input"
-          placeholder="输入标题、网址或文件夹名称..."
+          placeholder="搜索书签、浏览器历史或文件夹..."
           autocomplete="off"
           spellcheck="false"
         />
