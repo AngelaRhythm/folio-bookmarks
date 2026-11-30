@@ -1,3 +1,7 @@
+<p align="center">
+  <img alt="Folio — A visual gallery for your bookmarks." src="docs/assets/og-cover.jpg" width="100%" />
+</p>
+
 # Folio
 
 极简、沉浸式的本地 Chrome 视觉书签画廊扩展（Manifest V3）。覆盖浏览器新标签页，实时联动 Chrome 原生书签文件夹，自动截取并缓存每个收藏站点的首屏预览。
@@ -8,15 +12,14 @@
   <a href="#权限与隐私说明">隐私边界</a>
 </p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/preview-dark.png" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/preview-light.png" />
-  <img alt="Folio 视觉书签画廊预览" src="docs/assets/preview-dark.png" width="100%" />
-</picture>
-
 <details>
-  <summary>查看更多界面预览（浅色模式 & 首次一屏引导页）</summary>
+  <summary>查看真实界面预览（深色 / 浅色画廊 & 首次一屏引导页）</summary>
   <br />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/preview-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/preview-light.png" />
+    <img alt="Folio 视觉书签画廊预览" src="docs/assets/preview-dark.png" width="100%" />
+  </picture>
   <p align="center">
     <img alt="Folio 浅色模式画廊" src="docs/assets/preview-light.png" width="49%" />
     <img alt="Folio 首次可视化引导页" src="docs/assets/preview-welcome.png" width="49%" />
