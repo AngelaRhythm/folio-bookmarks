@@ -22,7 +22,9 @@ import {
 const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
 function applyTheme() {
-  document.documentElement.setAttribute('data-theme', systemDarkQuery.matches ? 'dark' : 'light');
+  const param = new URLSearchParams(window.location.search).get('theme');
+  const theme = param === 'dark' || param === 'light' ? param : systemDarkQuery.matches ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', theme);
 }
 
 function escapeHtml(str) {
@@ -51,6 +53,7 @@ const state = {
   topFolders: [],
   allBookmarks: [],
   prefs: {
+    layoutMode: 'tabs',
     launchOnNewTab: true,
     launchOnAction: true,
     launchOnStartup: false,
@@ -64,6 +67,8 @@ const els = {
   brandMark: document.getElementById('welcome-brand-mark'),
   syncText: document.getElementById('welcome-sync-text'),
   btnSkip: document.getElementById('btn-welcome-skip'),
+  layoutTabs: document.getElementById('layout-card-tabs'),
+  layoutSidebar: document.getElementById('layout-card-sidebar'),
   mockStartup: document.getElementById('mock-startup'),
   mockNewtab: document.getElementById('mock-newtab'),
   mockShortcut: document.getElementById('mock-shortcut'),
@@ -207,7 +212,7 @@ function renderCoverAndFolders() {
   const eligible = getEligiblePublicBookmarks();
   els.coverHint.textContent = isRemote ? '仅发根域名 · 无路径参数' : '纯本地 · 零外发';
   els.modeRemoteSub.textContent =
-    eligible.length > 0 ? `立即补齐 ${eligible.length} 个公网站点` : '仅按根域名补齐';
+    eligible.length > 0 ? `立即补齐 ${eligible.length} 个站点` : '仅按根域名补齐';
 
   const excludedSet = new Set(state.prefs.excludedFolderIds || []);
   if (state.topFolders.length === 0) {
@@ -232,7 +237,20 @@ function renderCoverAndFolders() {
     isRemote && eligible.length > 0 ? `开启 Folio 并补齐 ${eligible.length} 个封面` : '开启 Folio';
 }
 
+function renderLayoutSelector() {
+  const isTabs = state.prefs.layoutMode !== 'sidebar';
+  if (els.layoutTabs) {
+    els.layoutTabs.classList.toggle('is-selected', isTabs);
+    els.layoutTabs.setAttribute('aria-checked', isTabs ? 'true' : 'false');
+  }
+  if (els.layoutSidebar) {
+    els.layoutSidebar.classList.toggle('is-selected', !isTabs);
+    els.layoutSidebar.setAttribute('aria-checked', !isTabs ? 'true' : 'false');
+  }
+}
+
 function renderAll() {
+  renderLayoutSelector();
   renderLaunchList();
   renderCoverAndFolders();
 }
@@ -244,6 +262,7 @@ async function finishOnboarding(useDefaults = false) {
 
   const patch = useDefaults
     ? {
+        layoutMode: 'tabs',
         launchOnNewTab: true,
         launchOnAction: true,
         launchOnStartup: false,
@@ -254,6 +273,7 @@ async function finishOnboarding(useDefaults = false) {
         bannerHintDismissed: false
       }
     : {
+        layoutMode: state.prefs.layoutMode === 'sidebar' ? 'sidebar' : 'tabs',
         launchOnNewTab: Boolean(state.prefs.launchOnNewTab),
         launchOnAction: Boolean(state.prefs.launchOnAction),
         launchOnStartup: Boolean(state.prefs.launchOnStartup),
@@ -264,6 +284,11 @@ async function finishOnboarding(useDefaults = false) {
         bannerHintDismissed: false
       };
 
+  try {
+    localStorage.setItem('folio_layout_mode', patch.layoutMode);
+  } catch {
+    // Ignore storage restrictions
+  }
   await savePreferences(patch);
 
   let startRemoteBackfill = false;
@@ -308,6 +333,16 @@ function bindEvents() {
     }
 
     state.prefs[key] = !currentVal;
+    renderAll();
+  });
+
+  els.layoutTabs?.addEventListener('click', () => {
+    state.prefs.layoutMode = 'tabs';
+    renderAll();
+  });
+
+  els.layoutSidebar?.addEventListener('click', () => {
+    state.prefs.layoutMode = 'sidebar';
     renderAll();
   });
 
@@ -356,6 +391,7 @@ async function init() {
     : state.topFolders.filter((f) => isLikelyInternalFolder(f.title)).map((f) => f.id);
 
   state.prefs = {
+    layoutMode: prefs.layoutMode === 'sidebar' ? 'sidebar' : 'tabs',
     launchOnNewTab: prefs.launchOnNewTab !== false,
     launchOnAction: prefs.launchOnAction !== false,
     launchOnStartup: prefs.launchOnStartup === true,

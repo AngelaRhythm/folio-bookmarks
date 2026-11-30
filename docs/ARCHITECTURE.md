@@ -33,7 +33,7 @@ Folio 是一个**零构建、纯原生 ES Modules** 的 Chrome Extension（Manif
 | :--- | :--- | :--- |
 | `manifest.json` | 扩展清单 | 声明 `newtab.html` 覆写、工具栏 `action`、全局快捷键 `commands`、`src/background.js`（`type: "module"`）与最小必要权限 |
 | `newtab.html` | UI 线程 | 语义化页面骨架、早拦截脚本 `src/newtab-gate.js`、共享 OKLCH 与 Nucleo 原生黑白 SVG `<defs>` 渐变、顶栏布局切换入口、横向文件夹 Tabs 与零高度粘性收起宿主、统一状态横幅 `#batch-banner`、弹窗与右键菜单 DOM |
-| `welcome.html` | UI 线程（独立引导页） | 首次安装自动打开的一屏式可视化引导页（打开方式实时 Chrome 预览条、双视觉封面模式卡片、跳过封面胶囊、一键跳过与「开启 Folio」） |
+| `welcome.html` | UI 线程（独立引导页） | 首次安装自动打开的一屏式可视化引导页（页面布局双态预览、打开方式实时 Chrome 预览条、双视觉封面模式卡片、跳过封面胶囊、一键跳过与「开启 Folio」） |
 | `styles/folio.css` | UI 线程 | 完整样式系统（OKLCH 浅/深双色 Token、一体式填充书签卡片与左上角 `New` 胶囊、横向文件夹卡片与滚动收起标准 Tabs、横向滚动 `mask-image` 动态渐隐、底部居中「查看全部」胶囊、共享可视化偏好组件、矢量快捷键帽、纵向悬浮滚动条、自定义指针） |
 | `styles/welcome.css` | UI 线程 | 独立引导页一屏舞台布局与响应式规则（复用 `folio.css` 中的浏览器预览、封面模式卡片与文件夹胶囊组件） |
 | `src/newtab-gate.js` | UI 线程（`<head>`） | 新标签页启动闸门与布局/侧栏首帧守卫：默认预置横向布局 `is-layout-tabs-boot`，支持 `?source=install` 主动放行，当 `launchOnNewTab` 为 `false` 且非主动唤起时零闪烁回退至 `chrome://new-tab-page/` |
