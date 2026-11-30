@@ -24,6 +24,8 @@
 | `--border-strong` | `oklch(0.79 0 0)` | `oklch(0.38 0 0)` | 悬停边框与弹窗轮廓 |
 | `--accent` | `oklch(0.55 0.175 266)` | `oklch(0.73 0.16 270)` | 主强调色（Periwinkle Indigo） |
 | `--danger` | `oklch(0.56 0.19 25)` | `oklch(0.7 0.17 24)` | 删除/清空等危险操作 |
+| `--workspace-grain` | 无彩色黑色微粒 SVG (`240×240`) | 无彩色白色微粒 SVG (`240×240`) | 内容区 `.workspace::before` 哑光纸感/矿物噪点（平铺 `200px`） |
+| `--workspace-grain-opacity` | `0.06` | `0.068` | 内容区背景噪点强度（严格置于卡片下层 `z-index: 0`） |
 
 ### 1.2 感知均匀 OKLCH 图标色轮
 左侧栏图标渐变和底部交互网格共用一组相同明度/色度（浅色 `--ok-l-hi: 0.72 / --ok-l-lo: 0.56`，深色自动提亮至 `0.78 / 0.61`）、仅按色相 `H` 步进的 OKLCH 变量：
@@ -38,7 +40,7 @@
   - 页面内文件夹标题（`.section-heading` 与 `.folder-view-title` 保持严格一致）：`22px` / `660`
   - 设置分屏四级层次：面板一级标题 `20px` > 分组卡片标题 `17px` > 条目标题 `14px` > 辅助说明 `13px`
   - 卡片标题与正文：`--text-body`（`15px`）；域名/角标：`--text-sm`（`13px`）
-- **0.5px 全站描边**：顶栏底部常驻 `0.5px` 描边、侧栏与分屏分割线、卡片轮廓与阴影环、按钮/表单边框全部统一为 `0.5px`；页面内分组标题下方不加分割线。
+- **0.5px 全站描边与交汇节点装饰**：顶栏底部常驻 `0.5px` 描边、侧栏与分屏分割线、卡片轮廓与阴影环、按钮/表单边框全部统一为 `0.5px`；页面内分组标题下方与横向布局吸顶收起态 Tabs 底部均不加分割线。在结构分割线交汇处使用全圆角（`stroke-linecap="round"`）且带 `~3px` 呼吸留白的十字形（`+`）与 T 型（`├` / `┤`）端点装饰（`--divider-joint-cross`、`--divider-joint-t-right`、`--divider-joint-t-inset`）。
 
 ---
 
@@ -48,7 +50,7 @@
 ┌────────────┬────────────────────────────────────────┬─────────────────┐
 │ #sidebar   │ #workspace (flex: 1, min-width: 0)     │ #settings-pane  │
 │ 248px /    │ ┌────────────────────────────────────┐ │ 0px -> 420px    │
-│ 60px rail  │ │ #topbar (sticky, 64px, 0.5px btm)  │ │ (flex 分屏推挤) │
+│ 72px rail  │ │ #topbar (sticky, 64px, 0.5px btm)  │ │ (flex 分屏推挤) │
 │            │ │ [搜索触发器]           [设置图标]  │ │                 │
 │ 文件夹树   │ ├────────────────────────────────────┤ │ 常规设置 | 体检 │
 │            │ │ #gallery-root                      │ │ 分组卡片列表    │
@@ -72,7 +74,7 @@
 
 1. **左侧边栏导航图标（Nucleo Glass 风格）**：
    - 双层磨砂玻璃 + 高光描边叠加 OKLCH 渐变底色（`glassAllGrid`, `glassInbox`, `glassWork`, `glassForum`, `glassVisual`, `glassGlobe`, `glassTools`, `glassCode`, `glassSpec`, `glassAi`, `glassFolder`）。
-   - 由 `getSidebarFolderIcon(title, isActive)` 按中英文语义关键字自动匹配；收起侧边栏时图标中心恒定锚定在 `x = 30px` 位置，展开/收起只对文字、箭头和底部网格做 `240ms` 透明度过渡，确保两侧动画完全对称流畅。
+   - 由 `getSidebarFolderIcon(title, isActive)` 按中英文语义关键字自动匹配；左侧边栏收起采用「覆盖收起」模式（`248px ↔ 72px`），Logo、顶部入口图标与全部 `32×32px` 文件夹图标共用 `x = 36px` 中轴线保持原尺寸原位锚定，右侧文字、计数、箭头与收起图标随边栏右沿滑过原地淡出。
 2. **其余全部 UI 图标（Tabler Icons 规范）**：
    - 统一 `viewBox="0 0 24 24"`、`stroke-width="1.75"`、圆角端点与连接（`sidebarCollapse`, `sidebarExpand`, `sidebarRightCollapse` 双右箭头, `search`, `settings`, `refresh`, `copy`, `move`, `star`, `starFilled`, `arrowRight`, `arrowUp`, `trash`, `plus`, `close`, `menu`, `chevron`）。
 
