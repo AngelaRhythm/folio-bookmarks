@@ -2,6 +2,27 @@
 
 极简、沉浸式的本地 Chrome 视觉书签画廊扩展（Manifest V3）。覆盖浏览器新标签页，实时联动 Chrome 原生书签文件夹，自动截取并缓存每个收藏站点的首屏预览。
 
+<p align="center">
+  <a href="https://github.com/AngelaRhythm/folio-bookmarks/releases/latest"><strong>下载最新正式版 (Releases)</strong></a> ·
+  <a href="#快速安装chrome-本地加载">安装指南</a> ·
+  <a href="#权限与隐私说明">隐私边界</a>
+</p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/preview-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/preview-light.png" />
+  <img alt="Folio 视觉书签画廊预览" src="docs/assets/preview-dark.png" width="100%" />
+</picture>
+
+<details>
+  <summary>查看更多界面预览（浅色模式 & 首次一屏引导页）</summary>
+  <br />
+  <p align="center">
+    <img alt="Folio 浅色模式画廊" src="docs/assets/preview-light.png" width="49%" />
+    <img alt="Folio 首次可视化引导页" src="docs/assets/preview-welcome.png" width="49%" />
+  </p>
+</details>
+
 ## 核心特性
 
 - **原生书签实时联动**：直接读取并监听 Chrome 原生书签树（`chrome.bookmarks`），增删改移即时同步，无需维护第二套数据库。
@@ -25,14 +46,20 @@
 
 ## 快速安装（Chrome 本地加载）
 
-1. 克隆或下载本仓库到本地：
+### 方式一：直接下载安装包（推荐，无需 Git）
+
+1. 前往 [GitHub Releases 页面](https://github.com/AngelaRhythm/folio-bookmarks/releases/latest)，下载最新压缩包（如 `folio-v0.1.zip`）并解压到本地文件夹（请勿删除解压后的文件夹）。
+2. 在 Chrome 地址栏打开 `chrome://extensions/`，开启右上角 **「开发者模式」**。
+3. 点击左上角 **「加载已解压的扩展程序」**，选择刚刚解压出的 `folio-v0.1` 目录。
+4. 安装后会自动打开一屏式引导页，按习惯选好页面布局、打开方式与封面模式后点击「开启 Folio」；首次按 `Cmd + T`（Windows 为 `Ctrl + T`）打开新标签页时，点击 Chrome 提示条的 **「保留更改」** 即可长期生效。
+
+### 方式二：开发者克隆源码
+
+1. 克隆本仓库到本地：
    ```bash
    git clone https://github.com/AngelaRhythm/folio-bookmarks.git
    ```
-2. 在 Chrome 地址栏打开 `chrome://extensions/`，开启右上角 **「开发者模式」**。
-3. 点击左上角 **「加载已解压的扩展程序」**，选择 `folio-bookmarks` 目录。
-4. 按 `Cmd + T`（Windows 为 `Ctrl + T`）打开新标签页，点击「保留更改」即可启用。
-5. 如需启动浏览器时自动打开，在 `chrome://settings/onStartup` 选择 **「打开新标签页」**。
+2. 在 `chrome://extensions/` 开启 **「开发者模式」**，点击 **「加载已解压的扩展程序」** 并选择 `folio-bookmarks` 目录即可（零构建，改完代码直接 `Cmd + R` 刷新生效）。
 
 ## 快捷键一览
 
