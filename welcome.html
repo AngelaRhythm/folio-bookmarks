@@ -75,7 +75,64 @@
       <h1 class="welcome-title">配置你的 Folio</h1>
 
       <div class="welcome-grid">
-        <!-- Left Panel: Compact Switches Above Live Visual Chrome Preview -->
+        <!-- Column 1: Visual Page Layout Selector (Horizontal Tabs default vs Left Sidebar) -->
+        <section class="welcome-panel" aria-labelledby="welcome-layout-heading">
+          <div class="welcome-panel-head">
+            <h2 class="welcome-panel-title" id="welcome-layout-heading">页面布局</h2>
+          </div>
+
+          <div class="welcome-layout-cards" role="radiogroup" aria-label="页面布局">
+            <button type="button" class="welcome-mode-card welcome-layout-card is-selected" role="radio" aria-checked="true" data-layout-mode="tabs" id="layout-card-tabs">
+              <div class="wlc-preview is-tabs" aria-hidden="true">
+                <div class="wlc-topbar">
+                  <span class="wlc-brand"></span>
+                  <span class="wlc-search"></span>
+                </div>
+                <div class="wlc-tabs-row">
+                  <i class="is-accent"></i><i></i><i></i><i></i>
+                </div>
+                <div class="wlc-cards is-4">
+                  <i></i><i></i><i></i><i></i>
+                  <i></i><i></i><i></i><i></i>
+                </div>
+              </div>
+              <div class="wmc-foot">
+                <div class="wmc-title-row">
+                  <span class="welcome-mode-radio" aria-hidden="true"></span>
+                  <span class="welcome-mode-title">横向标签</span>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" class="welcome-mode-card welcome-layout-card" role="radio" aria-checked="false" data-layout-mode="sidebar" id="layout-card-sidebar">
+              <div class="wlc-preview is-sidebar" aria-hidden="true">
+                <div class="wlc-sidebar">
+                  <span class="wlc-brand"></span>
+                  <div class="wlc-nav-stack">
+                    <i class="is-accent"></i><i></i><i></i><i></i>
+                  </div>
+                </div>
+                <div class="wlc-main">
+                  <div class="wlc-topbar">
+                    <span class="wlc-search"></span>
+                  </div>
+                  <div class="wlc-cards is-3">
+                    <i></i><i></i><i></i>
+                    <i></i><i></i><i></i>
+                  </div>
+                </div>
+              </div>
+              <div class="wmc-foot">
+                <div class="wmc-title-row">
+                  <span class="welcome-mode-radio" aria-hidden="true"></span>
+                  <span class="welcome-mode-title">左侧菜单</span>
+                </div>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- Column 2: Compact Switches Above Live Visual Chrome Preview -->
         <section class="welcome-panel" aria-labelledby="welcome-launch-heading">
           <div class="welcome-panel-head">
             <h2 class="welcome-panel-title" id="welcome-launch-heading">打开方式</h2>
