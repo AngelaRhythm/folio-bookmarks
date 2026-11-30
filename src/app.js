@@ -3,6 +3,7 @@
 import { ICONS, renderShortcutKeycapsHtml } from './icons.js';
 import { stopSearchShockwave, triggerSearchShockwave, warmShockwaveEngine } from './shockwave.js';
 import {
+  formatRelativeDate,
   getDisplayHost,
   getDomainHue,
   getFaviconUrl,
@@ -20,6 +21,7 @@ import {
 } from './shared/db.js';
 import {
   IS_EXTENSION,
+  deleteHistoryUrl,
   getBookmarkTree,
   getOpenShortcutLabel,
   loadPreferences,
@@ -27,6 +29,7 @@ import {
   openExtensionShortcutsPage,
   removeBookmark,
   savePreferences,
+  searchHistory,
   seedMockThumbnailsIfNeeded,
   sendBackgroundMessage,
   subscribeBookmarkChanges,
@@ -1542,60 +1545,133 @@ function closeSpotlight() {
   syncScrollLock();
 }
 
-function updateSpotlightResults(query) {
-  const q = (query || '').trim().toLowerCase();
+let spotlightSearchSeq = 0;
+
+async function updateSpotlightResults(query) {
+  const seq = ++spotlightSearchSeq;
+  const rawQuery = (query || '').trim();
+  const q = rawQuery.toLowerCase();
   state.spotlight.query = q;
 
-  let matches;
+  let bookmarkMatches;
   if (!q) {
-    matches = [...state.allBookmarks]
+    bookmarkMatches = [...state.allBookmarks]
       .sort((a, b) => (b.dateAdded || 0) - (a.dateAdded || 0))
-      .slice(0, 10);
+      .slice(0, 6)
+      .map((bm) => ({ ...bm, kind: 'bookmark' }));
   } else {
     const tokens = q.split(/\s+/).filter(Boolean);
-    matches = state.allBookmarks
+    bookmarkMatches = state.allBookmarks
       .filter((bm) => {
         const hay = `${bm.title} ${bm.url} ${bm.folderPath}`.toLowerCase();
         return tokens.every((t) => hay.includes(t));
       })
-      .slice(0, 16);
+      .slice(0, 10)
+      .map((bm) => ({ ...bm, kind: 'bookmark' }));
   }
 
-  state.spotlight.results = matches;
+  let historyMatches = [];
+  try {
+    historyMatches = await searchHistory(rawQuery, { limit: q ? 12 : 6 });
+  } catch {
+    historyMatches = [];
+  }
+
+  if (seq !== spotlightSearchSeq || !state.spotlight.open) return;
+
+  state.spotlight.results = [...bookmarkMatches, ...historyMatches];
   state.spotlight.activeIndex = 0;
   renderSpotlightList();
 }
 
+function syncSpotlightActiveSelection() {
+  const list = els.spotlightResults;
+  if (!list) return;
+  const items = list.querySelectorAll('.spotlight-item[data-spotlight-idx]');
+  items.forEach((el) => {
+    const isActive = Number(el.dataset.spotlightIdx) === state.spotlight.activeIndex;
+    el.classList.toggle('is-selected', isActive);
+    el.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    if (isActive) {
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  });
+}
+
 async function renderSpotlightList() {
   const list = els.spotlightResults;
-  if (state.spotlight.results.length === 0) {
-    list.innerHTML = `<div class="spotlight-empty">没有找到匹配的书签</div>`;
+  const results = state.spotlight.results;
+  if (results.length === 0) {
+    list.innerHTML = `<div class="spotlight-empty">没有找到匹配的书签或历史记录</div>`;
     return;
   }
 
-  list.innerHTML = state.spotlight.results
-    .map((bm, idx) => {
-      const favicon = getFaviconUrl(bm.url, 32);
-      const selected = idx === state.spotlight.activeIndex ? ' is-selected' : '';
-      return `
-        <a href="${escapeHtml(bm.url)}" class="spotlight-item${selected}" target="_blank" rel="noopener noreferrer" data-spotlight-idx="${idx}" role="option" aria-selected="${idx === state.spotlight.activeIndex}">
-          <div class="spotlight-mini-thumb${isBlurredKey(bm.key) ? ' is-cover-blurred' : ''}" data-spot-key="${escapeHtml(bm.key)}">
-            ${favicon ? `<img src="${escapeHtml(favicon)}" alt="" style="width:16px;height:16px;object-fit:contain;" />` : `<span>${escapeHtml(bm.host[0]?.toUpperCase() || '·')}</span>`}
+  const bookmarkEntries = [];
+  const historyEntries = [];
+  results.forEach((item, idx) => {
+    if (item.kind === 'history') historyEntries.push({ item, idx });
+    else bookmarkEntries.push({ item, idx });
+  });
+
+  const renderBookmarkRow = ({ item: bm, idx }) => {
+    const favicon = getFaviconUrl(bm.url, 32);
+    const selected = idx === state.spotlight.activeIndex ? ' is-selected' : '';
+    return `
+      <a href="${escapeHtml(bm.url)}" class="spotlight-item${selected}" target="_blank" rel="noopener noreferrer" data-spotlight-idx="${idx}" role="option" aria-selected="${idx === state.spotlight.activeIndex}">
+        <div class="spotlight-mini-thumb${isBlurredKey(bm.key) ? ' is-cover-blurred' : ''}" data-spot-key="${escapeHtml(bm.key)}">
+          ${favicon ? `<img src="${escapeHtml(favicon)}" alt="" style="width:16px;height:16px;object-fit:contain;" />` : `<span>${escapeHtml(bm.host[0]?.toUpperCase() || '·')}</span>`}
+        </div>
+        <div class="spotlight-item-text">
+          <span class="spotlight-item-title">${escapeHtml(bm.title)}</span>
+          <span class="spotlight-item-sub">${escapeHtml(bm.folderPath)} · ${escapeHtml(bm.host)}</span>
+        </div>
+      </a>
+    `;
+  };
+
+  const renderHistoryRow = ({ item, idx }) => {
+    const favicon = getFaviconUrl(item.url, 32);
+    const selected = idx === state.spotlight.activeIndex ? ' is-selected' : '';
+    const timeLabel = formatRelativeDate(item.lastVisitTime);
+    const subText = timeLabel ? `${item.host} · ${timeLabel}` : item.host;
+    return `
+      <div class="spotlight-item is-history${selected}" data-spotlight-idx="${idx}" role="option" aria-selected="${idx === state.spotlight.activeIndex}">
+        <a href="${escapeHtml(item.url)}" class="spotlight-item-link" target="_blank" rel="noopener noreferrer">
+          <div class="spotlight-mini-thumb is-history-thumb">
+            ${favicon
+              ? `<img class="spotlight-history-favicon" src="${escapeHtml(favicon)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" /><span class="spotlight-history-icon" style="display:none;" aria-hidden="true">${ICONS.history}</span>`
+              : `<span class="spotlight-history-icon" aria-hidden="true">${ICONS.history}</span>`}
           </div>
           <div class="spotlight-item-text">
-            <span class="spotlight-item-title">${escapeHtml(bm.title)}</span>
-            <span class="spotlight-item-sub">${escapeHtml(bm.folderPath)} · ${escapeHtml(bm.host)}</span>
+            <span class="spotlight-item-title">${escapeHtml(item.title)}</span>
+            <span class="spotlight-item-sub">${escapeHtml(subText)}</span>
           </div>
         </a>
-      `;
-    })
-    .join('');
+        <button type="button" class="spotlight-history-delete" data-action="delete-history" data-url="${escapeHtml(item.url)}" data-spotlight-idx="${idx}" aria-label="删除历史记录" title="删除历史记录">
+          ${ICONS.trash}
+        </button>
+      </div>
+    `;
+  };
 
-  // Hydrate mini thumbnails from cache if available (respecting excluded folders)
-  for (const bm of state.spotlight.results) {
+  const chunks = [];
+  if (bookmarkEntries.length > 0) {
+    chunks.push(`<div class="spotlight-group-label" role="presentation">书签</div>`);
+    chunks.push(...bookmarkEntries.map(renderBookmarkRow));
+  }
+  if (historyEntries.length > 0) {
+    const sepClass = bookmarkEntries.length > 0 ? ' has-top-divider' : '';
+    chunks.push(`<div class="spotlight-group-label${sepClass}" role="presentation">历史记录</div>`);
+    chunks.push(...historyEntries.map(renderHistoryRow));
+  }
+  list.innerHTML = chunks.join('');
+
+  // Hydrate mini thumbnails from cache for bookmarks only (respecting excluded folders)
+  const renderSeq = spotlightSearchSeq;
+  for (const { item: bm } of bookmarkEntries) {
     if (isBookmarkExcludedFromCover(bm) || !state.thumbMeta.has(bm.key)) continue;
     const objUrl = await resolveObjectUrl(bm.key);
-    if (!objUrl) continue;
+    if (!objUrl || renderSeq !== spotlightSearchSeq) continue;
     const box = list.querySelector(`.spotlight-mini-thumb[data-spot-key="${CSS.escape(bm.key)}"]`);
     if (box) {
       box.innerHTML = `<img src="${objUrl}" alt="" />`;
@@ -2266,6 +2342,9 @@ function bindEvents() {
   setIcon('icon-ctx-edit', ICONS.edit);
   setIcon('icon-ctx-trash', ICONS.trash);
   setIcon('icon-footer-top', ICONS.arrowUp);
+  setIcon('icon-footer-x', ICONS.brandX);
+  setIcon('icon-footer-bonjour', ICONS.brandBonjour);
+  setIcon('icon-footer-github', ICONS.brandGithub);
 
   if (els.btnBackToTop) {
     els.btnBackToTop.addEventListener('click', () => {
@@ -3591,12 +3670,35 @@ function bindEvents() {
   els.spotlightOverlay.addEventListener('click', (e) => {
     if (e.target === els.spotlightOverlay) closeSpotlight();
   });
-  els.spotlightResults.addEventListener('click', (e) => {
+  els.spotlightResults.addEventListener('click', async (e) => {
+    const deleteBtn = e.target.closest('.spotlight-history-delete[data-action="delete-history"]');
+    if (deleteBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const targetUrl = deleteBtn.dataset.url;
+      if (!targetUrl) return;
+      try {
+        await deleteHistoryUrl(targetUrl);
+        state.spotlight.results = state.spotlight.results.filter(
+          (item) => !(item.kind === 'history' && item.url === targetUrl)
+        );
+        if (state.spotlight.activeIndex >= state.spotlight.results.length) {
+          state.spotlight.activeIndex = Math.max(0, state.spotlight.results.length - 1);
+        }
+        renderSpotlightList();
+        els.spotlightInput?.focus();
+        showToast('已删除历史记录');
+      } catch {
+        showToast('删除历史记录失败');
+      }
+      return;
+    }
+
     const itemEl = e.target.closest('.spotlight-item');
     if (itemEl) {
       const idx = Number(itemEl.dataset.spotlightIdx);
       const chosen = state.spotlight.results[idx];
-      if (chosen && !isBookmarkExcludedFromCover(chosen)) {
+      if (chosen && chosen.kind !== 'history' && !isBookmarkExcludedFromCover(chosen)) {
         sendBackgroundMessage({ type: 'REGISTER_OPEN_INTENT', key: chosen.key, url: chosen.url });
       }
       closeSpotlight();
@@ -3631,16 +3733,16 @@ function bindEvents() {
     if (e.key === 'ArrowDown' && count > 0) {
       e.preventDefault();
       state.spotlight.activeIndex = (state.spotlight.activeIndex + 1) % count;
-      renderSpotlightList();
+      syncSpotlightActiveSelection();
     } else if (e.key === 'ArrowUp' && count > 0) {
       e.preventDefault();
       state.spotlight.activeIndex = (state.spotlight.activeIndex - 1 + count) % count;
-      renderSpotlightList();
+      syncSpotlightActiveSelection();
     } else if (e.key === 'Enter' && count > 0) {
       e.preventDefault();
       const chosen = state.spotlight.results[state.spotlight.activeIndex];
       if (chosen) {
-        if (!isBookmarkExcludedFromCover(chosen)) {
+        if (chosen.kind !== 'history' && !isBookmarkExcludedFromCover(chosen)) {
           sendBackgroundMessage({ type: 'REGISTER_OPEN_INTENT', key: chosen.key, url: chosen.url });
         }
         window.open(chosen.url, '_blank', 'noopener,noreferrer');
@@ -4261,6 +4363,10 @@ function initCustomCursor() {
       return { label: '回到顶部', tone: 'teal' };
     }
 
+    if (target.closest('.footer-link')) {
+      return { label: '访问', tone: 'indigo' };
+    }
+
     if (target.closest('.brand-link')) {
       return { label: '全部书签', tone: 'violet' };
     }
@@ -4269,6 +4375,10 @@ function initCustomCursor() {
     if (navItem && els.sidebar?.classList.contains('is-collapsed')) {
       const text = navItem.querySelector('.nav-label')?.textContent?.trim();
       if (text) return { label: text, tone: 'violet' };
+    }
+
+    if (target.closest('.spotlight-history-delete')) {
+      return { label: '删除', tone: 'rose' };
     }
 
     const dangerEl = target.closest('.btn-danger, .context-menu-item.is-danger, .dup-row-remove');
