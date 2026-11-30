@@ -1113,7 +1113,6 @@ function createCardElement(bm, index, options = {}) {
     <a href="${escapeHtml(bm.url)}" class="card-meta" draggable="false" target="_blank" rel="noopener noreferrer">
       <span class="card-meta-leading" aria-hidden="true">
         ${faviconSmallHtml}
-        <span class="card-drag-handle">${ICONS.gripVertical}</span>
       </span>
       <div class="card-text">
         <div class="card-title-row">
@@ -1121,6 +1120,7 @@ function createCardElement(bm, index, options = {}) {
         </div>
         <span class="card-sub">${escapeHtml(subtitle)}</span>
       </div>
+      <span class="card-drag-handle" aria-hidden="true">${ICONS.gripVertical}</span>
     </a>`;
 
   card.innerHTML = `
@@ -1142,10 +1142,8 @@ function createCardElement(bm, index, options = {}) {
       <div class="card-actions">
         <button type="button" class="card-action-btn${isBlurred ? ' is-active' : ''}" data-action="toggle-blur" data-id="${escapeHtml(bm.id)}" data-key="${escapeHtml(bm.key)}" aria-label="${isBlurred ? '显示封面' : '隐藏封面'}" aria-pressed="${isBlurred ? 'true' : 'false'}">${isBlurred ? ICONS.eyeOff : ICONS.eye}</button>
         ${!hideCover && state.prefs.remoteCoverEnabled && toSafePublicOrigin(bm.url) ? `<button type="button" class="card-action-btn" data-action="recapture" data-id="${escapeHtml(bm.id)}" aria-label="重新抓取首屏">${ICONS.refresh}</button>` : ''}
-        <button type="button" class="card-action-btn" data-action="copy" data-id="${escapeHtml(bm.id)}" aria-label="复制链接">${ICONS.copy}</button>
-        <button type="button" class="card-action-btn" data-action="move" data-id="${escapeHtml(bm.id)}" aria-label="移动到其他文件夹">${ICONS.move}</button>
+        <button type="button" class="card-action-btn card-fav-btn${isFav ? ' is-favorited' : ''}" data-action="favorite" data-id="${escapeHtml(bm.id)}" data-key="${escapeHtml(bm.key)}" aria-label="${isFav ? '取消收藏' : '加入顶部收藏'}" aria-pressed="${isFav ? 'true' : 'false'}">${isFav ? ICONS.starFilled : ICONS.star}</button>
       </div>
-      <button type="button" class="card-fav-btn${isFav ? ' is-favorited' : ''}" data-action="favorite" data-id="${escapeHtml(bm.id)}" data-key="${escapeHtml(bm.key)}" aria-label="${isFav ? '取消收藏' : '加入顶部收藏'}" aria-pressed="${isFav ? 'true' : 'false'}">${isFav ? ICONS.starFilled : ICONS.star}</button>
     </div>
     ${metaHtml}
   `;
@@ -2375,7 +2373,14 @@ function bindEvents() {
 
   // Sidebar collapse toggle
   let sidebarAnimatingUntil = 0;
-  els.btnCollapseSidebar.addEventListener('click', () => {
+  let sidebarToggleGuardTimer = 0;
+  els.btnCollapseSidebar.addEventListener('click', (e) => {
+    if (e.detail > 0) els.btnCollapseSidebar.blur();
+    clearTimeout(sidebarToggleGuardTimer);
+    els.sidebar.classList.add('is-toggling-collapse');
+    sidebarToggleGuardTimer = setTimeout(() => {
+      els.sidebar.classList.remove('is-toggling-collapse');
+    }, 290);
     sidebarAnimatingUntil = performance.now() + 300;
     suppressOverlayScrollbars(310);
     state.prefs.sidebarCollapsed = !state.prefs.sidebarCollapsed;
@@ -4222,8 +4227,6 @@ function initCustomCursor() {
         };
       }
       if (act === 'recapture') return { label: '刷新封面', tone: 'blue' };
-      if (act === 'copy') return { label: '复制链接', tone: 'teal' };
-      if (act === 'move') return { label: '移动', tone: 'violet' };
     }
 
     if (target.closest('.bookmark-card, .fav-card')) {
