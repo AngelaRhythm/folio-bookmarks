@@ -842,6 +842,7 @@ function createCardElement(bm, index) {
         ${hideCover ? '' : `<img class="card-thumb${cachedObjUrl ? ' is-loaded' : ''}"${cachedObjUrl ? ` src="${cachedObjUrl}" decoding="sync"` : ' decoding="async"'} data-thumb-key="${escapeHtml(bm.key)}" draggable="false" alt="" />`}
         <div class="card-blur-veil" aria-hidden="true">${ICONS.eyeOff}</div>
       </a>
+      ${isNew ? `<span class="card-new-tag" data-added="${bm.dateAdded}" title="72 小时内新收藏">New</span>` : ''}
       <div class="card-actions">
         <button type="button" class="card-action-btn${isBlurred ? ' is-active' : ''}" data-action="toggle-blur" data-id="${escapeHtml(bm.id)}" data-key="${escapeHtml(bm.key)}" aria-label="${isBlurred ? '显示封面' : '隐藏封面'}" aria-pressed="${isBlurred ? 'true' : 'false'}">${isBlurred ? ICONS.eyeOff : ICONS.eye}</button>
         ${!hideCover && state.prefs.remoteCoverEnabled && toSafePublicOrigin(bm.url) ? `<button type="button" class="card-action-btn" data-action="recapture" data-id="${escapeHtml(bm.id)}" aria-label="重新抓取首屏">${ICONS.refresh}</button>` : ''}
@@ -858,7 +859,6 @@ function createCardElement(bm, index) {
       <div class="card-text">
         <div class="card-title-row">
           <span class="card-title">${escapeHtml(bm.title)}</span>
-          ${isNew ? `<span class="card-new-tag" data-added="${bm.dateAdded}" title="72 小时内新收藏">New</span>` : ''}
         </div>
         <span class="card-sub">${escapeHtml(subtitle)}</span>
       </div>
@@ -2386,8 +2386,8 @@ function bindEvents() {
       lineX = rowBms[rowBms.length - 1].rect.right + 8;
     }
 
-    const lineTop = targetRow.top + 6;
-    const lineHeight = Math.max(40, targetRow.stageH - 12);
+    const lineTop = targetRow.top + 8;
+    const lineHeight = Math.max(48, (targetRow.bottom - targetRow.top) - 16);
     const beforeEl = insertIdx < cards.length ? cards[insertIdx] : viewAll || null;
 
     // Snapshot neighbor IDs excluding the dragged card itself
