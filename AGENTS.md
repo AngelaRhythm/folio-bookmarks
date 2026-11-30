@@ -35,16 +35,16 @@ Preserve these five invariants unless the user explicitly asks to change them:
 ```text
 folio-bookmarks/
 ├── manifest.json                 # MV3 manifest, permissions, newtab override, ESM background worker
-├── newtab.html                   # Page skeleton, shared OKLCH + Nucleo mono SVG <defs>, sidebar, workspace, unified banner, split Settings pane, modals
+├── newtab.html                   # Page skeleton, shared OKLCH + Nucleo mono SVG <defs>, sidebar, topbar layout toggle, horizontal folder tabs + sticky compact bar, unified banner, split Settings pane, modals
 ├── welcome.html                  # Standalone single-screen visual onboarding page (auto-opened on fresh install)
 ├── styles/
-│   ├── folio.css                 # Full design system: OKLCH Light/Dark tokens, shared visual preference widgets, layout, components, custom cursor & scrollbars
+│   ├── folio.css                 # Full design system: OKLCH Light/Dark tokens, unified bookmark cards, horizontal tabs + fade masks, shared visual preference widgets, custom cursor & vertical overlay scrollbar
 │   └── welcome.css               # Welcome page stage layout, top bar, and responsive breakpoints (inherits shared widgets from folio.css)
 ├── icons/                        # Extension PNG icons (16 / 32 / 48 / 128 px)
 ├── src/
-│   ├── app.js                    # UI controller: tree model, gallery, unified status banner, favorites, DnD, Spotlight, Settings, scrollbar, custom cursor
+│   ├── app.js                    # UI controller: tree model, dual layout (default horizontal tabs / sidebar), gallery, minimal favorites rail, unified banner, DnD, Spotlight, Settings, scrollbar, custom cursor
 │   ├── welcome.js                # Standalone onboarding controller: live Chrome bar preview, cover mode cards, folder skip chips, skip/finish flows
-│   ├── newtab-gate.js            # Early <head> launch gate & sidebar collapse boot guard (handles ?source=install & launchOnNewTab fallback)
+│   ├── newtab-gate.js            # Early <head> launch gate & layout/sidebar pre-paint boot guard (defaults to horizontal tabs layout; handles ?source=install & launchOnNewTab fallback)
 │   ├── shockwave.js              # WebGL2 Shockwave Glow renderer triggered on Spotlight search activation
 │   ├── background.js             # MV3 Service Worker: install onboarding auto-open, launch routing, local capture, opt-in remote queue, alarms
 │   ├── icons.js                  # Dual icon registry: Nucleo Glass (sidebar/chips) + Tabler Icons (controls) + vector SVG shortcut keycap helper
@@ -69,8 +69,9 @@ folio-bookmarks/
 | Change default preferences | `src/shared/chrome-bridge.js`, `src/app.js`, `src/background.js` | `loadPreferences()`, `state.prefs`, `getSettings()` |
 | Modify launch modes (newtab / action / startup / shortcut) | `manifest.json`, `src/newtab-gate.js`, `src/background.js`, `src/app.js` | `openOrFocusFolioTab()`, `findExistingFolioTab()`, `syncActionState()`, `getActiveLaunchModeCount()` |
 | Modify bookmark tree / folder flattening | `src/app.js`, `src/background.js` | `buildTreeModel()`, `collectBookmarkEntries()` |
-| Change card layout / columns / 2-row preview | `styles/folio.css`, `src/app.js` | `.card-grid`, `getGridColumnCount()`, `renderAllView()`, `createCardElement()` |
-| Modify Favorites quick rail | `src/app.js`, `styles/folio.css` | `syncFavoritesSection()`, `toggleFavoriteKey()`, `.favorites-rail` |
+| Switch/edit page layouts (horizontal tabs / sidebar) | `newtab.html`, `src/newtab-gate.js`, `src/app.js`, `styles/folio.css` | `layoutMode`, `applyLayoutPreferences()`, `renderHorizontalFolderTabs()`, `initHorizontalTabsScrollCollapse()`, `#hfolder-deck`, `#hfolder-sticky-host` |
+| Change card layout / columns / 2-row preview & View All pill | `styles/folio.css`, `src/app.js` | `.card-grid`, `.bookmark-card`, `.card-new-tag`, `getGridColumnCount()`, `createGroupMoreBar()`, `createCardElement()` |
+| Modify minimal Favorites quick rail | `src/app.js`, `styles/folio.css` | `syncFavoritesSection()`, `buildFavoritesSectionElement()`, `toggleFavoriteKey()`, `.favorites-rail`, `.is-favorite-portal` |
 | Modify card context menu or Edit Bookmark modal | `newtab.html`, `src/app.js`, `src/shared/chrome-bridge.js`, `styles/folio.css` | `#card-context-menu`, `#edit-bookmark-overlay`, `openBookmarkInSplitView()`, `updateBookmark()` |
 | Edit Spotlight search or IME behavior | `src/app.js`, `newtab.html`, `styles/folio.css` | `openSpotlight()`, `updateSpotlightResults()`, `spotlightComposing` |
 | Modify standalone onboarding page | `welcome.html`, `styles/welcome.css`, `src/welcome.js`, `src/background.js` | `finishOnboarding()`, `renderLaunchList()`, `renderCoverAndFolders()`, `onInstalled` |
@@ -94,18 +95,19 @@ folio-bookmarks/
 1. **Theme**: Strictly achromatic (`C = 0`) Light (`oklch(0.991 0 0)`) and Dark (`oklch(0.17 0 0)`) neutrals following `prefers-color-scheme` automatically (`applyTheme()`). Only accents, Nucleo Glass sidebar icons, sidebar background boxes, and cursor semantics carry OKLCH chroma.
 2. **Hairlines & Scroll**:
    - Use **`0.5px`** borders and ring hairlines sitewide (do not introduce `1px` borders).
-   - Keep all native scrollbars hidden (`scrollbar-width: none` / `::-webkit-scrollbar { display: none }`) and preserve global `overscroll-behavior: none`.
+   - Keep all native scrollbars hidden (`scrollbar-width: none` / `::-webkit-scrollbar { display: none }`) and preserve global `overscroll-behavior: none`. Horizontal scroll rails (`.favorites-rail`, `.hfolder-deck`, `.hfolder-compact-track`) must never show scrollbars and instead use dynamic `mask-image` fade cues (`.has-fade-left` / `.has-fade-right`).
    - Whenever animating a width-changing panel (sidebar or Settings split pane), call `suppressOverlayScrollbars(340)` so synthetic resize scroll events do not flash `.folio-scrollbar`.
 3. **Icon Separation**:
-   - Left sidebar folder/nav items use **Nucleo Glass** layered OKLCH SVGs (`ICONS.glass*`).
-   - Every other UI button (sidebar collapse, settings gear, right collapse `chevrons-right`, search, card hover actions, back-to-top) uses **Tabler Icons** (`24×24`, `1.75px` round stroke).
+   - Left sidebar and horizontal folder tab items use **Nucleo Glass** layered OKLCH SVGs (`ICONS.glass*`, with official monochrome `#ng-mono*` fill & stroke override at rest).
+   - Every other UI button (layout toggle, sidebar collapse, settings gear, right collapse `chevrons-right`, search, card hover actions, back-to-top) uses **Tabler Icons** (`24×24`, `1.75px` round stroke).
 4. **Motion & Performance**:
    - Never use `transition: all`; always name explicit CSS properties.
    - Respect `@media (prefers-reduced-motion: reduce)`.
    - Never add CSS `transition` or JS lerp/rAF delay to `.folio-cursor-pill` position (`translate3d`); keep pointer arrows on OS hardware `cursor: image-set(...)`.
    - Always revoke blob URLs (`URL.revokeObjectURL`) when clearing or replacing cached thumbnails.
-5. **Copy & Security Hygiene**:
+5. **Copy, Docs & Security Hygiene**:
    - Keep Chinese UI copy concise, direct, UI-first (let controls speak instead of paragraphs), and free of em-dashes (`—`).
+   - Proactively sync `AGENTS.md`, `docs/ARCHITECTURE.md`, and `README.md` before committing whenever architecture, layouts, preferences, or major UX behaviors change — do not wait for the user to remind you.
    - Escape every untrusted bookmark title, URL, host, and folder name with `escapeHtml()` before HTML interpolation.
    - Keep imports inside `src/shared/` sibling-relative (`./url.js`, `./db.js`), never `./shared/...`.
    - Preserve CJK IME composition guards (`isComposing`, `keyCode === 229`, `compositionend` timestamp grace) on Spotlight and global keydown handlers.
@@ -144,7 +146,7 @@ console.log('SECURITY_OK');
 ```bash
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
-- Normal gallery: `http://127.0.0.1:8765/newtab.html` (append `?theme=light` or `?theme=dark` to force a specific theme during QA)
+- Normal gallery: `http://127.0.0.1:8765/newtab.html` (append `?theme=light|dark` and/or `?layout=tabs|sidebar` to force specific QA states)
 - Standalone onboarding page: `http://127.0.0.1:8765/welcome.html` (`newtab.html?onboarding=1` also redirects here)
 
 ### 5.3 Real Chrome Extension Reload Rules

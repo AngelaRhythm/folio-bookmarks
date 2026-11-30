@@ -32,13 +32,13 @@ Folio 是一个**零构建、纯原生 ES Modules** 的 Chrome Extension（Manif
 | 文件 | 运行环境 | 核心职责 |
 | :--- | :--- | :--- |
 | `manifest.json` | 扩展清单 | 声明 `newtab.html` 覆写、工具栏 `action`、全局快捷键 `commands`、`src/background.js`（`type: "module"`）与最小必要权限 |
-| `newtab.html` | UI 线程 | 语义化页面骨架、早拦截脚本 `src/newtab-gate.js`、共享 OKLCH 与 Nucleo 原生黑白 SVG `<defs>` 渐变、统一状态横幅 `#batch-banner`、弹窗与右键菜单 DOM |
+| `newtab.html` | UI 线程 | 语义化页面骨架、早拦截脚本 `src/newtab-gate.js`、共享 OKLCH 与 Nucleo 原生黑白 SVG `<defs>` 渐变、顶栏布局切换入口、横向文件夹 Tabs 与零高度粘性收起宿主、统一状态横幅 `#batch-banner`、弹窗与右键菜单 DOM |
 | `welcome.html` | UI 线程（独立引导页） | 首次安装自动打开的一屏式可视化引导页（打开方式实时 Chrome 预览条、双视觉封面模式卡片、跳过封面胶囊、一键跳过与「开启 Folio」） |
-| `styles/folio.css` | UI 线程 | 完整样式系统（OKLCH 浅/深双色 Token、共享可视化偏好组件、矢量快捷键帽、布局、动效、悬浮滚动条、自定义指针样式） |
+| `styles/folio.css` | UI 线程 | 完整样式系统（OKLCH 浅/深双色 Token、一体式填充书签卡片与左上角 `New` 胶囊、横向文件夹卡片与滚动收起标准 Tabs、横向滚动 `mask-image` 动态渐隐、底部居中「查看全部」胶囊、共享可视化偏好组件、矢量快捷键帽、纵向悬浮滚动条、自定义指针） |
 | `styles/welcome.css` | UI 线程 | 独立引导页一屏舞台布局与响应式规则（复用 `folio.css` 中的浏览器预览、封面模式卡片与文件夹胶囊组件） |
-| `src/newtab-gate.js` | UI 线程（`<head>`） | 新标签页启动闸门与侧栏收起首帧守卫：支持 `?source=install` 主动放行，当 `launchOnNewTab` 为 `false` 且非主动唤起时零闪烁回退至 `chrome://new-tab-page/` |
+| `src/newtab-gate.js` | UI 线程（`<head>`） | 新标签页启动闸门与布局/侧栏首帧守卫：默认预置横向布局 `is-layout-tabs-boot`，支持 `?source=install` 主动放行，当 `launchOnNewTab` 为 `false` 且非主动唤起时零闪烁回退至 `chrome://new-tab-page/` |
 | `src/welcome.js` | UI 线程（独立引导页） | 引导页交互控制：读取本地书签树、联动迷你浏览器预览与封面模式卡片、持久化偏好并按需触发后台补齐后跳转画廊 |
-| `src/app.js` | UI 线程 | 前端状态管理、树模型解析、画廊渲染、统一多态横幅（进度/完成/轻量提示）、实时联动、拖拽排序与归类、Spotlight、与引导页对齐的右侧分屏设置、滚动条与自定义指针 |
+| `src/app.js` | UI 线程 | 前端状态管理、双布局调度（默认横向文件夹 Tabs / 可切换左侧栏）、纯封面快捷收藏条、树模型解析、画廊渲染、统一多态横幅、实时联动、拖拽排序与归类、Spotlight、与引导页对齐的右侧分屏设置、纵向悬浮滚动条与自定义指针 |
 | `src/background.js` | Service Worker | 首次安装自动打开 `welcome.html`、多入口启动调度（扩展图标/启动首页/全局快捷键与方案 A 切回）、本地被动截屏、重定向追踪、可选 Plan A 远程补齐队列与孤儿缓存清理 |
 | `src/icons.js` | UI 线程 | 双轨 SVG 图标注册表（Nucleo Glass + Tabler Icons）与矢量修饰键帽渲染器 `renderShortcutKeycapsHtml()` |
 | `src/shared/chrome-bridge.js` | UI 线程 | `IS_EXTENSION` 适配层：扩展内走原生 `chrome.*`，HTTP 预览时无缝切换内存 Mock 树与 Canvas 封面 |
@@ -55,7 +55,8 @@ Folio 是一个**零构建、纯原生 ES Modules** 的 Chrome Extension（Manif
 
 | 键名 | 类型 | 默认值 | 说明 |
 | :--- | :--- | :--- | :--- |
-| `sidebarCollapsed` | `boolean` | `false` | 左侧栏是否处于 `60px` 图标轨道态 |
+| `sidebarCollapsed` | `boolean` | `false` | 侧边栏布局下左侧栏是否处于 `60px` 图标轨道态 |
+| `layoutMode` | `'tabs' \| 'sidebar'` | `'tabs'` | 页面布局模式：默认 `'tabs'`（隐藏侧边栏，顶部极简封面收藏条 + 横向文件夹卡片 Tabs，上滑收起为粘性标准 Tabs）；可一键切换为 `'sidebar'` 左侧栏布局 |
 | `ttlDays` | `number` | `30` | 封面保鲜周期：`7`（每周）/ `30`（每月）/ `90`（每季度）/ `0`（仅手动） |
 | `autoCapture` | `boolean` | `true` | 是否启用「浏览时本地截屏」（以及远程模式下的自动巡检） |
 | `remoteCoverEnabled` | `boolean` | `false` | **是否显式开启「远程补齐封面」**。`false` 时严格禁止一切第三方请求 |
