@@ -152,3 +152,21 @@ python3 -m http.server 8765 --bind 127.0.0.1
 ### 5.3 Real Chrome Extension Reload Rules
 - Edits to `newtab.html`, `welcome.html`, `styles/*.css`, `src/app.js`, `src/welcome.js`, `src/icons.js`, or `src/shared/*`: press `Cmd + R` (`Ctrl + R`) on the page.
 - Edits to `manifest.json` or `src/background.js`: open `chrome://extensions/` and click the reload (`↻`) button on the Folio card to restart the MV3 Service Worker.
+
+---
+
+## 6. Version-Based Release Workflow (Mandatory)
+
+Follow a strict **1 Release = 1 Branch = 1 PR = 1 Tag/Release** model:
+
+1. **`main` strictly represents the latest published release**:
+   - NEVER commit unpublished edits directly to `main`.
+   - Before starting any edit, verify you are on the active release branch (`dev/vX.Y`, e.g., `dev/v0.2`). If currently on `main`, immediately create and switch to the next `dev/vX.Y` branch first.
+2. **Iterate freely on `dev/vX.Y`**:
+   - All changes planned for the upcoming release — whether large features or tiny copy/CSS tweaks — are committed and previewed on `dev/vX.Y`.
+   - Proactively sync `AGENTS.md`, `docs/ARCHITECTURE.md`, and `README.md` alongside code changes before release.
+3. **Ship when the user decides to release `vX.Y`**:
+   - Update `manifest.json` `"version"` to `X.Y` (and refresh `docs/assets/preview-*.png` if the UI changed meaningfully).
+   - Push `dev/vX.Y` to GitHub and open **one consolidated Pull Request** (`dev/vX.Y` -> `main`) summarizing the full release.
+   - After merge into `main`, create annotated tag `vX.Y`, package a clean runtime-only `dist/folio-vX.Y.zip` (`manifest.json`, `newtab.html`, `welcome.html`, `LICENSE`, `icons/`, `src/`, `styles/`), and publish the GitHub Release `vX.Y` with the zip attached.
+   - Cut the next `dev/vX.(Y+1)` branch from the updated `main` to begin the next cycle.
