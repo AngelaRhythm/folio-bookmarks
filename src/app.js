@@ -83,7 +83,7 @@ const state = {
   duplicates: [],
   batch: { running: false, current: 0, total: 0, captured: 0, failed: 0, currentTitle: '' },
   bannerDone: null,        // { captured, failed } shown briefly right after a batch capture completes
-  spotlight: { open: false, query: '', results: [], activeIndex: 0 },
+  spotlight: { open: false, query: '', resultsQuery: '', historyPending: false, results: [], activeIndex: 0 },
   tidy: { open: false, tab: 'settings', stats: { count: 0, totalBytes: 0 } },
   dragBookmarkId: null,
   contextBookmarkId: null
@@ -1535,10 +1535,13 @@ function openSpotlight(initialChar = '') {
 
 function closeSpotlight() {
   if (!state.spotlight.open) return;
+  spotlightSearchSeq += 1;
+  spotlightPendingPromise = null;
   stopSearchShockwave();
   const dialog = els.spotlightOverlay?.querySelector('.spotlight-dialog');
   if (dialog) dialog.classList.remove('is-shimmering');
   state.spotlight.open = false;
+  state.spotlight.historyPending = false;
   els.spotlightOverlay.hidden = true;
   els.spotlightOverlay.setAttribute('aria-hidden', 'true');
   els.app.classList.remove('is-spotlight-open');
@@ -1546,8 +1549,9 @@ function closeSpotlight() {
 }
 
 let spotlightSearchSeq = 0;
+let spotlightPendingPromise = null;
 
-async function updateSpotlightResults(query) {
+function updateSpotlightResults(query) {
   const seq = ++spotlightSearchSeq;
   const rawQuery = (query || '').trim();
   const q = rawQuery.toLowerCase();
@@ -1570,18 +1574,34 @@ async function updateSpotlightResults(query) {
       .map((bm) => ({ ...bm, kind: 'bookmark' }));
   }
 
-  let historyMatches = [];
-  try {
-    historyMatches = await searchHistory(rawQuery, { limit: q ? 12 : 6 });
-  } catch {
-    historyMatches = [];
-  }
-
-  if (seq !== spotlightSearchSeq || !state.spotlight.open) return;
-
-  state.spotlight.results = [...bookmarkMatches, ...historyMatches];
+  // Synchronously commit fresh bookmark matches and evict any stale results from the previous query
+  state.spotlight.results = bookmarkMatches;
+  state.spotlight.resultsQuery = q;
+  state.spotlight.historyPending = true;
   state.spotlight.activeIndex = 0;
   renderSpotlightList();
+
+  const pending = (async () => {
+    let historyMatches = [];
+    try {
+      historyMatches = await searchHistory(rawQuery, { limit: q ? 12 : 6 });
+    } catch {
+      historyMatches = [];
+    }
+
+    if (seq !== spotlightSearchSeq || !state.spotlight.open) return;
+
+    state.spotlight.historyPending = false;
+    state.spotlight.results = [...bookmarkMatches, ...historyMatches];
+    state.spotlight.resultsQuery = q;
+    if (state.spotlight.activeIndex >= state.spotlight.results.length) {
+      state.spotlight.activeIndex = 0;
+    }
+    renderSpotlightList();
+  })();
+
+  spotlightPendingPromise = pending;
+  return pending;
 }
 
 function syncSpotlightActiveSelection() {
@@ -1602,7 +1622,9 @@ async function renderSpotlightList() {
   const list = els.spotlightResults;
   const results = state.spotlight.results;
   if (results.length === 0) {
-    list.innerHTML = `<div class="spotlight-empty">没有找到匹配的书签或历史记录</div>`;
+    list.innerHTML = state.spotlight.historyPending
+      ? ''
+      : `<div class="spotlight-empty">没有找到匹配的书签或历史记录</div>`;
     return;
   }
 
@@ -1647,7 +1669,7 @@ async function renderSpotlightList() {
             <span class="spotlight-item-sub">${escapeHtml(subText)}</span>
           </div>
         </a>
-        <button type="button" class="spotlight-history-delete" data-action="delete-history" data-url="${escapeHtml(item.url)}" data-spotlight-idx="${idx}" aria-label="删除历史记录" title="删除历史记录">
+        <button type="button" class="spotlight-history-delete" data-action="delete-history" data-url="${escapeHtml(item.url)}" data-spotlight-idx="${idx}" aria-label="删除此网址的全部访问记录" title="删除此网址的全部访问记录（保留书签；开启 Chrome 同步的其他设备将一并删除）">
           ${ICONS.trash}
         </button>
       </div>
@@ -3687,7 +3709,7 @@ function bindEvents() {
         }
         renderSpotlightList();
         els.spotlightInput?.focus();
-        showToast('已删除历史记录');
+        showToast('已删除此网址的全部访问记录');
       } catch {
         showToast('删除历史记录失败');
       }
@@ -3715,7 +3737,7 @@ function bindEvents() {
   els.spotlightInput.addEventListener('input', (e) => {
     updateSpotlightResults(e.target.value);
   });
-  els.spotlightInput.addEventListener('keydown', (e) => {
+  els.spotlightInput.addEventListener('keydown', async (e) => {
     // Never intercept keys while Chinese/CJK IME is actively composing
     if (e.isComposing || spotlightComposing || e.keyCode === 229) {
       return;
@@ -3738,8 +3760,20 @@ function bindEvents() {
       e.preventDefault();
       state.spotlight.activeIndex = (state.spotlight.activeIndex - 1 + count) % count;
       syncSpotlightActiveSelection();
-    } else if (e.key === 'Enter' && count > 0) {
+    } else if (e.key === 'Enter') {
       e.preventDefault();
+      const inputQuery = (els.spotlightInput.value || '').trim().toLowerCase();
+      if (state.spotlight.resultsQuery !== inputQuery) {
+        updateSpotlightResults(els.spotlightInput.value);
+      }
+
+      if (state.spotlight.results.length === 0 && state.spotlight.historyPending && spotlightPendingPromise) {
+        const expectedSeq = spotlightSearchSeq;
+        await spotlightPendingPromise;
+        if (expectedSeq !== spotlightSearchSeq || !state.spotlight.open) return;
+      }
+
+      if (state.spotlight.resultsQuery !== inputQuery) return;
       const chosen = state.spotlight.results[state.spotlight.activeIndex];
       if (chosen) {
         if (chosen.kind !== 'history' && !isBookmarkExcludedFromCover(chosen)) {
@@ -4378,7 +4412,7 @@ function initCustomCursor() {
     }
 
     if (target.closest('.spotlight-history-delete')) {
-      return { label: '删除', tone: 'rose' };
+      return { label: '删除此网址的全部访问记录', tone: 'rose' };
     }
 
     const dangerEl = target.closest('.btn-danger, .context-menu-item.is-danger, .dup-row-remove');
