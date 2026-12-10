@@ -92,7 +92,14 @@
 - 全站隐藏原生滚动条并设置 `overscroll-behavior: none` 锁定顶部/底部边界防 macOS 橡皮筋抖动。
 - `initOverlayScrollbars()` 创建全局垂直/水平两条 `4px` 胶囊滑块，仅在**真实位移 `>= 1px`** 时出现并在 `750ms` 无滚动后淡出。
 - 主页面垂直滚动条实时锚定 `#workspace` 的右边缘（`wsRect.right`）且从顶栏下方起始：设置展开时自然落在内容区与设置分屏的交界线之间，设置收起后自动回到屏幕最右侧。
-- 侧栏或设置分屏做宽度动画时调用 `suppressOverlayScrollbars(340)` 屏蔽布局压缩引发的合成 `scroll` 事件，彻底消除 `.favorites-rail` 滚动条闪烁。
+- 侧栏或设置分屏做宽度弹性动画时调用 `suppressOverlayScrollbars(520)` 屏蔽布局压缩引发的合成 `scroll` 事件，彻底消除 `.favorites-rail` 滚动条闪烁。
+
+### 5.2.1 三级物理弹性动效体系（CSS `linear()` Spring Tokens）
+定义位于 `styles/folio.css` `:root`，基于阻尼谐振物理方程生成三组原生 `linear()` 弹性曲线，并将空间位移动效与非空间淡入淡出严格解耦：
+- **`--ease-spring-smooth`（`ζ = 0.76`，~2.5% 微过冲，`440ms`）**：用于侧边栏收起/展开（`#sidebar`）、设置分屏抽屉（`#settings-pane`）、吸顶精简标签栏（`.hfolder-compact-bar`）、弹窗与 Spotlight（`dialogPop`）及卡片回落，克制顺滑不引发重排抖动。
+- **`--ease-spring-snappy`（`ζ = 0.66`，~6.3% 过冲，`340ms`）**：用于开关滑块（`.setting-switch`）、分段滑块（`.segmented-thumb`）、吸顶标签下划线、按钮按压反馈（`:active`）、卡片悬浮操作条、右键菜单及悬浮指针内层胶囊（`.folio-cursor-pill-inner`）。
+- **`--ease-spring-bouncy`（`ζ = 0.60`，~9.5% 过冲，`480ms`）**：用于书签卡片悬浮抬升与微倾（`.card-stage`）、文件夹扇形预览微卡（`.folder-mini-card`）、横向文件夹卡片与 Toast 弹出。
+- **`--ease-out`（`cubic-bezier(0.22, 1, 0.36, 1)`）**：严格保留给 `opacity`、`color`、`background-color`、`border-color`、`box-shadow` 等非空间属性，避免色彩与透明度过冲。外层 `#folio-cursor-pill` 依然保持 0ms 零过渡硬追踪。
 
 ### 5.3 零延迟自定义鼠标指针（参考 Nyx UI Custom Cursor）
 - 实现于 `initCustomCursor()`（[src/app.js](../src/app.js)）与 `styles/folio.css` 末尾，仅在 `@media (hover: hover) and (pointer: fine)` 桌面端启用：

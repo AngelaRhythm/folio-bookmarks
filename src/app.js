@@ -757,7 +757,7 @@ function initHorizontalTabsScrollCollapse() {
       els.hfolderDeckWrap.classList.remove('is-tucked');
       return;
     }
-    const shouldPin = !isSentinelVisible && sentinelTop < 68;
+    const shouldPin = !isSentinelVisible && sentinelTop < 114;
     const wasPinned = els.hfolderStickyHost.classList.contains('is-pinned');
     els.hfolderStickyHost.classList.toggle('is-pinned', shouldPin);
     els.hfolderDeckWrap.classList.toggle('is-tucked', shouldPin);
@@ -775,7 +775,7 @@ function initHorizontalTabsScrollCollapse() {
       if (!entry) return;
       updatePinned(entry.isIntersecting, entry.boundingClientRect.top);
     },
-    { rootMargin: '-64px 0px 0px 0px', threshold: 0 }
+    { rootMargin: '-110px 0px 0px 0px', threshold: 0 }
   );
   hfolderObserver.observe(els.hfolderSentinel);
 }
@@ -1703,7 +1703,7 @@ async function renderSpotlightList() {
 
 // --- Right Split-Pane Settings Panel ---
 async function openTidyDrawer(defaultTab = 'settings') {
-  suppressOverlayScrollbars(340);
+  suppressOverlayScrollbars(520);
   state.tidy.open = true;
   state.tidy.tab = defaultTab;
   const [stats, shortcutLabel] = await Promise.all([getStorageStats(), getOpenShortcutLabel()]);
@@ -1720,7 +1720,7 @@ async function openTidyDrawer(defaultTab = 'settings') {
 }
 
 function closeTidyDrawer() {
-  suppressOverlayScrollbars(340);
+  suppressOverlayScrollbars(520);
   state.tidy.open = false;
   els.settingsPane.classList.remove('is-open');
   els.settingsPane.setAttribute('aria-hidden', 'true');
@@ -2409,7 +2409,7 @@ function bindEvents() {
   // Page layout mode toggle (Sidebar <-> Horizontal Folder Tabs)
   if (els.btnToggleLayout) {
     els.btnToggleLayout.addEventListener('click', async () => {
-      suppressOverlayScrollbars(320);
+      suppressOverlayScrollbars(500);
       const nextMode = isTabsLayout() ? 'sidebar' : 'tabs';
       state.prefs.layoutMode = nextMode;
       // In tabs layout, ensure selectedFolderId is a top-level tab (if currently inside a nested subfolder, lift to its parent or 'all')
@@ -2439,7 +2439,7 @@ function bindEvents() {
     syncSidebarActiveState();
     renderGallery({ animate: true });
     if (wasPinned && els.hfolderDeckWrap) {
-      const targetY = Math.max(0, els.hfolderDeckWrap.offsetTop + els.hfolderDeckWrap.offsetHeight - 64 + 2);
+      const targetY = Math.max(0, els.hfolderDeckWrap.offsetTop + els.hfolderDeckWrap.offsetHeight - 109);
       window.scrollTo({ top: targetY, behavior: 'smooth' });
     }
   };
@@ -2481,9 +2481,9 @@ function bindEvents() {
     els.sidebar.classList.add('is-toggling-collapse');
     sidebarToggleGuardTimer = setTimeout(() => {
       els.sidebar.classList.remove('is-toggling-collapse');
-    }, 290);
-    sidebarAnimatingUntil = performance.now() + 300;
-    suppressOverlayScrollbars(310);
+    }, 460);
+    sidebarAnimatingUntil = performance.now() + 470;
+    suppressOverlayScrollbars(520);
     state.prefs.sidebarCollapsed = !state.prefs.sidebarCollapsed;
     savePreferences({ sidebarCollapsed: state.prefs.sidebarCollapsed });
     applyLayoutPreferences();
