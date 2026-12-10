@@ -819,20 +819,47 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   }
 });
 
-// Bookmark event listeners: only auto-fetch newly created public bookmarks if user opted into remoteCoverEnabled
+// Bookmark event listeners:
+// 1. Immediately capture the currently active tab locally when bookmarking the page you're viewing.
+// 2. Only fall back to remote silent capture if local capture didn't happen and remoteCoverEnabled is on.
 chrome.bookmarks.onCreated.addListener(async (_id, node) => {
   scheduleIndexRebuild(false);
-  if (node && node.url && toSafePublicOrigin(node.url)) {
-    const { autoCapture, remoteCoverEnabled } = await getSettings();
-    if (!autoCapture || !remoteCoverEnabled) return;
+  if (!node || !node.url || !isCapturableUrl(node.url) || isPrivateOrInternalUrl(node.url)) {
+    return;
+  }
+
+  const { autoCapture, remoteCoverEnabled } = await getSettings();
+  if (!autoCapture) return;
+
+  await rebuildBookmarkIndex(false);
+  const key = normalizeUrl(node.url);
+  const meta = bookmarkedMeta.get(key);
+  if (!meta || meta.excluded) return;
+
+  let capturedLocally = false;
+  try {
+    const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    if (
+      activeTab &&
+      typeof activeTab.id === 'number' &&
+      activeTab.status === 'complete' &&
+      activeTab.url &&
+      normalizeUrl(activeTab.url) === key
+    ) {
+      capturedLocally = await captureActiveTab(activeTab.id, key);
+    }
+  } catch {
+    // Ignore transient tab query errors
+  }
+
+  if (!capturedLocally && remoteCoverEnabled && toSafePublicOrigin(node.url)) {
     setTimeout(async () => {
       const latest = await getSettings();
       if (!latest.autoCapture || !latest.remoteCoverEnabled) return;
       await rebuildBookmarkIndex(false);
-      const key = normalizeUrl(node.url);
-      const meta = bookmarkedMeta.get(key);
-      if (meta && !meta.excluded) {
-        enqueueSilentCapture([meta], false);
+      const latestMeta = bookmarkedMeta.get(key);
+      if (latestMeta && !latestMeta.excluded) {
+        enqueueSilentCapture([latestMeta], false);
       }
     }, 1500);
   }

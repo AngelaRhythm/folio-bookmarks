@@ -114,6 +114,7 @@ Folio 是一个**零构建、纯原生 ES Modules** 的 Chrome Extension（Manif
 3. 标签页 `status === 'complete'` 或切换激活（`onActivated`）时触发 `schedulePassiveCapture(tabId, url)`：
    - 校验 `autoCapture === true`、`meta && !meta.excluded`、是否缺图/远程待升级/已过 `ttlDays`。
    - 等待 `PASSIVE_SETTLE_MS`（`1800ms`）让页面首屏稳定渲染。
+   - 当用户在当前已加载完成的标签页点击浏览器星标新建书签（`chrome.bookmarks.onCreated`）时，若 URL 匹配当前激活标签页且未命中排除规则，会直接调用 `captureActiveTab(tabId, key)` 即时截屏落库（无需再次访问或远程补图）。
 4. `captureActiveTab(tabId, targetKey)` 执行前**二次硬校验**：
    - 再次校验 `autoCapture`、`meta && !meta.excluded` 以及当前 `tab.url` 非私有/内网地址（防止重定向到内网页面被截屏）。
    - 调用 `chrome.tabs.captureVisibleTab(tab.windowId, { format: 'jpeg', quality: 88 })`，用 `OffscreenCanvas` 顶部锚定裁切为 `640×400` WebP 并以 `source: 'capture'` 落库，随后广播 `SCREENSHOT_UPDATED` 给所有打开的 Folio 新标签页即时热更新卡片封面。
